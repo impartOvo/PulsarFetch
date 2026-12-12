@@ -332,7 +332,8 @@ async function runSmoke() {
     if (document.querySelectorAll('#a-tasks tr[data-id]').length !== 1 || document.querySelector('#a-detail-name').textContent !== task.name) throw new Error('停用任务与详情错误');
     document.querySelector('[data-task-filter="all"]').click();
     document.querySelector('#a-detail-edit').click();
-    if (document.querySelector('#a-editor').hidden || document.querySelector('#a-value').value !== task.value) throw new Error('任务详情编辑失败');
+    await waitForAutomation(() => !document.querySelector('#a-editor').hidden &&
+      document.querySelector('#a-value').value === task.value, '任务详情编辑失败');
     const firstRow = document.querySelector('#a-tasks tr');
     const refresh = automationRequest();
     if (document.querySelector('#a-save').disabled || document.querySelector('#a-schedule').disabled || document.querySelector('#a-run-all').disabled) throw new Error('后台刷新禁用了按钮');
