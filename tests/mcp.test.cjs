@@ -105,6 +105,8 @@ test('name capture resolves and deduplicates Listing parents, preserves zero/nul
   const query = client.calls.find(c => c.id === 'query_product_performance_asin_lists').params;
   assert.deepEqual(query.search_value, ['B0ASIN0001']);
   assert.equal(query.currency_code, 'EUR');
+  assert.equal(query.purchase_status, 0);
+  assert.equal(record.requestFilters.purchase_status, 0);
   assert.equal(record.method, 'mcp');
   assert.equal(record.resolved.matchedListings, 2);
   assert.ok(!fs.readFileSync(file, 'utf8').includes('do-not-save'));
@@ -113,6 +115,18 @@ test('name capture resolves and deduplicates Listing parents, preserves zero/nul
   assert.equal(bundle.rows[0].return_goods_rate, null);
   assert.equal(reports.history(path.dirname(file)).length, 1);
   assert.throws(() => reports.summaryPath(path.dirname(file), '../mcp-data-outside.json'));
+});
+
+test('saved order-date preference only changes return and refund attribution', async t => {
+  const root = temporary(t), input = { type: 'parent_asin', value: 'B0ASIN0001', country: '德国', from: '2026-11-01', to: '2026-11-07' };
+  const client = mockClient();
+  const overrides = { root, config: {}, client };
+  await capture(input, overrides);
+  core.atomicJson(path.join(root, '.private', 'app-settings.json'), { version: 1, returnsByOrderDate: true });
+  const file = await capture(input, overrides);
+  const [byEvent, byOrder] = client.calls.filter(call => call.id === 'query_product_performance_asin_lists').map(call => call.params);
+  assert.deepEqual(byOrder, { ...byEvent, purchase_status: 1 });
+  assert.equal(JSON.parse(fs.readFileSync(file)).requestFilters.purchase_status, 1);
 });
 
 test('blank product fetches all products for one shop without a Listing lookup', async t => {

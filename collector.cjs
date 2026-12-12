@@ -1,10 +1,10 @@
 'use strict';
 const { args, validate } = require('./shared');
-async function capture(input) {
+async function capture(input, overrides) {
   const options = validate({ ...input });
-  if (options.source === 'mcp') return require('./mcp/collector.cjs').capture(options);
+  if (options.source === 'mcp') return require('./mcp/collector.cjs').capture(options, overrides);
   delete options.currency; // MCP currency selection must not imply a browser-side conversion.
-  return require('./browser').capture(options);
+  return require('./browser').capture(options, overrides);
 }
 async function main(argv = process.argv.slice(2)) {
   const input = args(argv);

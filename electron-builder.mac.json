@@ -27,6 +27,8 @@
     "workspace.cjs",
     "monitoring/**",
     "data/**",
+    "inspection/**",
+    "listing/**",
     "mac/preferences.cjs"
   ],
   "extraResources": [

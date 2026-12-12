@@ -19,11 +19,20 @@ async function main() {
   process.env.LINGXING_AUTOMATION_TASK_ID = run.taskId;
   process.env.LINGXING_AUTOMATION_RUN_ID = run.id;
   try {
-    const { capture } = require('../collector.cjs');
-    const { validate } = require('../shared');
-    const input = Object.fromEntries(['type', 'value', 'match', 'country', 'shop', 'source', 'currency'].map(k => [k, run.task[k]]));
-    const result = await capture(validate({ ...input, ...run.dates }));
-    run.status = 'ok'; run.resultName = path.basename(result);
+    if (run.task.inspection) {
+      const preset = { ...run.task, ...run.task.inspection };
+      const asOf = run.scheduledDate ? new Date(run.scheduledDate + 'T' + run.scheduledTime + ':00') : new Date(run.createdAt);
+      const inspection = await require('../inspection/core.cjs').execute(
+        { action: 'run', preset, automationRunId: run.id }, DATA_ROOT, { now: () => asOf });
+      run.inspectionId = inspection.id; run.status = inspection.status === 'ok' ? 'ok' : 'error';
+      if (run.status === 'error') { run.error = '整轮巡检有缺口，请打开巡检记录。'; process.exitCode = 1; }
+    } else {
+      const { capture } = require('../collector.cjs');
+      const { validate } = require('../shared');
+      const input = Object.fromEntries(['type', 'value', 'match', 'country', 'shop', 'source', 'currency'].map(k => [k, run.task[k]]));
+      const result = await capture(validate({ ...input, ...run.dates }));
+      run.status = 'ok'; run.resultName = path.basename(result);
+    }
   } catch (error) {
     run.status = 'error'; run.error = error.message; console.error(error.message); process.exitCode = 1;
   } finally { run.finishedAt = new Date().toISOString(); core.atomicJson(file, run); }

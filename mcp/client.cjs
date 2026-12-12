@@ -4,7 +4,7 @@ const { StreamableHTTPClientTransport } = require('@modelcontextprotocol/sdk/cli
 const { SSEClientTransport } = require('@modelcontextprotocol/sdk/client/sse.js');
 const Ajv = require('ajv');
 const { safeError } = require('./settings.cjs');
-const ALLOWED = new Set(['customer_review_country_sellers', 'query_product_performance_asin_lists', 'erp_listing', 'get_fba_stock_list']);
+const ALLOWED = new Set(['customer_review_country_sellers', 'query_product_performance_asin_lists', 'erp_listing', 'get_fba_stock_list', 'ad_auth_shops', 'ad_campaign_report']);
 function unwrap(result) {
   if (result.isError) throw new Error('MCP 工具返回错误：' + (result.content?.filter(c => c.type === 'text').map(c => c.text).join(' ') || '无详情'));
   let value = result.structuredContent;
@@ -74,7 +74,9 @@ class LingxingClient {
     const validate = await this.schema(id);
     if (!validate(params)) throw new Error('MCP 查询参数不符合当前接口定义：' + new Ajv().errorsText(validate.errors));
     const body = await this.invoke(this.names.action, { toolId: id, params });
-    if (body.code !== undefined && Number(body.code) !== 1) throw new Error('领星业务查询失败，请核对条件和账号权限。');
+    if (body.success === false || (body.code !== undefined && Number(body.code) !== 1)) {
+      throw new Error(safeError('领星业务查询失败：' + (body.msg || body.message || '请核对查询条件'), this.config));
+    }
     return body;
   }
   async close() { try { if (this.client) await this.client.close(); } catch { } }

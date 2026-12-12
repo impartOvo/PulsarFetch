@@ -40,6 +40,7 @@ function execute(request, root = dataRoot, registerSchedule = register, dispatch
     case 'sync-schedule': registerSchedule(root, config.enabled, config.tasks); break;
     case 'save-task': {
       const task = core.normalizeTask(request.task), index = config.tasks.findIndex(t => t.id === task.id);
+      if (index >= 0 && config.tasks[index].inspection && !task.inspection) throw new Error('请在「店铺巡检」中编辑整轮计划。');
       if (index < 0) config.tasks.push(task); else config.tasks[index] = task;
       persist(); break;
     }

@@ -1,6 +1,6 @@
 'use strict';
 const path = require('node:path');
-const modules = { automation: './automation/cli.cjs', monitoring: './monitoring/cli.cjs', data: './data/cli.cjs', mcp: './mcp/cli.cjs' };
+const modules = { automation: './automation/cli.cjs', monitoring: './monitoring/cli.cjs', data: './data/cli.cjs', mcp: './mcp/cli.cjs', inspection: './inspection/core.cjs', listing: './listing/core.cjs' };
 async function execute(packet, root, implementations = {}) {
   if (!packet || !Object.hasOwn(modules, packet.module) || !packet.request || typeof packet.request !== 'object') throw new Error('无效的工作台操作。');
   const operation = implementations[packet.module] || require(modules[packet.module]).execute;

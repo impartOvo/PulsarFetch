@@ -78,6 +78,13 @@ function mkdirs() {
   fs.mkdirSync(RESULTS, { recursive: true });
 }
 
+function readAppPreferences(root) {
+  const file = path.join(root, '.private', 'app-settings.json');
+  const saved = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) : {};
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) throw new Error('应用设置格式无效。');
+  return { ...saved, version: 1, closeToTray: saved.closeToTray === true, returnsByOrderDate: saved.returnsByOrderDate === true };
+}
+
 function saveJson(file, data) {
   fs.writeFileSync(file, JSON.stringify(data, null, 2), { encoding: 'utf8', mode: 0o600 });
   if (process.platform !== 'win32') fs.chmodSync(file, 0o600);
@@ -132,4 +139,4 @@ function redactUrl(url) {
   return u.toString();
 }
 
-module.exports = { ROOT, DATA_ROOT, PRIVATE, RESULTS, PAGE_URL, DATA_HOSTS, COUNTRIES, args, validate, mkdirs, saveJson, replayHeaders, captureSummary, hash, businessHash, summary, redactUrl };
+module.exports = { ROOT, DATA_ROOT, PRIVATE, RESULTS, PAGE_URL, DATA_HOSTS, COUNTRIES, args, validate, mkdirs, readAppPreferences, saveJson, replayHeaders, captureSummary, hash, businessHash, summary, redactUrl };

@@ -170,6 +170,7 @@ namespace ProductDiagnosis
             InitializeMcp();
             InitializeWorkbench();
             InitializeFeatures();
+            InitializeInspection();
             InitializeSettings();
         }
 
@@ -201,6 +202,8 @@ namespace ProductDiagnosis
             WireAutomationEvents();
             WireWorkbenchEvents();
             WireFeatureEvents();
+            WireInspection();
+            WireListing();
             WireSettingsEvents();
             Get<ComboBox>("ResultRowBox").SelectionChanged += delegate { UpdateSelectedReport(); };
             Click("GoCollectButton", () => ShowPage("collect"));
@@ -222,6 +225,8 @@ namespace ProductDiagnosis
             Window.Closing += delegate(object sender, System.ComponentModel.CancelEventArgs closing) {
                 if (SessionIsEnding) return;
                 if (!options.IsTest && options.Preview == null && TryHideToTray(closing)) return;
+                if (inspectionRunning) { closing.Cancel = true; ShowPage("inspection"); SetText("InspectNotice", "巡检正在执行，请等待本次运行完成。"); return; }
+                if (listingRunning) { closing.Cancel = true; ShowPage("listing"); SetText("ListingNotice", "竞品采集正在运行，请等待结果保存。"); return; }
                 if (collector != null && !collector.HasExited) { closing.Cancel = true; Notice("采集正在进行，请等待结束后再关闭窗口。"); ShowPage("collect"); }
             };
         }
@@ -272,7 +277,7 @@ namespace ProductDiagnosis
 
         private void ShowPage(string page)
         {
-            foreach (string name in new[] { "CollectPage", "ResultsPage", "HistoryPage", "LogsPage", "AutomationPage", "McpPage", "MonitorPage", "SettingsPage" }) Get<UIElement>(name).Visibility = Visibility.Collapsed;
+            foreach (string name in new[] { "CollectPage", "ResultsPage", "HistoryPage", "LogsPage", "AutomationPage", "McpPage", "MonitorPage", "SettingsPage", "InspectionPage", "ListingPage" }) Get<UIElement>(name).Visibility = Visibility.Collapsed;
             string panel, nav, heading, subtitle;
             switch (page)
             {
@@ -281,8 +286,10 @@ namespace ProductDiagnosis
                 case "logs": panel = "LogsPage"; nav = "NavLogs"; heading = "运行日志"; subtitle = "查看本次采集进度与错误信息"; break;
                 case "automation": panel = "AutomationPage"; nav = "NavAutomation"; heading = "采集任务"; subtitle = "让重复查询，按计划完成。"; break;
                 case "mcp": panel = "McpPage"; nav = "NavMcp"; heading = "连接设置"; subtitle = "同一个数据源，两种采集方式。"; break;
-                case "settings": panel = "SettingsPage"; nav = "NavSettings"; heading = "设置"; subtitle = "管理窗口关闭方式和本机后台运行。"; break;
+                case "settings": panel = "SettingsPage"; nav = "NavSettings"; heading = "设置"; subtitle = "管理采集统计口径与窗口后台运行。"; break;
                 case "monitor": panel = "MonitorPage"; nav = "NavMonitor"; heading = "监控与提醒"; subtitle = "关注 FBA 可售库存与售后站内信，按设置的周期静默检查。"; break;
+                case "inspection": panel = "InspectionPage"; nav = "NavInspection"; heading = "店铺巡检"; subtitle = "比较两期表现，汇总广告与库存。"; break;
+                case "listing": panel = "ListingPage"; nav = "NavListing"; heading = "上新品"; subtitle = "从目标类目的畅销榜收集竞品 Listing。"; break;
                 default: panel = "CollectPage"; nav = "NavCollect"; heading = "新建采集"; subtitle = "选定数据范围，立即获取或保存为定时任务。"; break;
             }
             Get<UIElement>(panel).Visibility = Visibility.Visible;
@@ -527,7 +534,7 @@ namespace ProductDiagnosis
                 timer.Stop();
                 try
                 {
-                    if (options.SmokeTest) { SmokeCheck(); await AutomationSmokeCheck(); await McpSmokeCheck(); await FeatureSmokeCheck(); }
+                    if (options.SmokeTest) { SmokeCheck(); await AutomationSmokeCheck(); await McpSmokeCheck(); await FeatureSmokeCheck(); await ListingSmokeCheck(); }
                     if (options.Preview != null) { if (initialPage == "automation") await WaitAutomationIdle(); SavePreview(options.Preview); }
                     if (options.CollectOnce)
                     {

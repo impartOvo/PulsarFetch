@@ -35,7 +35,7 @@ function taskSelected() { return automationState?.tasks.find(task => task.id ===
 function taskInspector() {
   const task = taskSelected(), run = task?.latest;
   for (const id of ['a-detail-edit', 'a-detail-run-now', 'a-detail-delete']) $(id).disabled = !task;
-  $('a-detail-result').disabled = run?.status !== 'ok'; $('a-detail-log').disabled = !run;
+  $('a-detail-result').disabled = run?.status !== 'ok' && !run?.inspectionId; $('a-detail-log').disabled = !run;
   set('a-detail-name', task?.name || '暂无所选任务');
   set('a-detail-scope', task ? `${task.type} · ${task.value || '全部商品'}\n${task.country || '全部国家'} · ${task.shop || '全部店铺'}` : '');
   const status = run?.status || '';
@@ -80,8 +80,12 @@ document.querySelectorAll('[data-days]').forEach(node => { node.onclick = () => 
 document.querySelectorAll('[data-result-tab]').forEach(node => { node.onclick = () => resultTab(node.dataset.resultTab); });
 document.querySelectorAll('[data-task-filter]').forEach(node => { node.onclick = () => { taskFilter = node.dataset.taskFilter; document.querySelectorAll('[data-task-filter]').forEach(button => button.setAttribute('aria-selected', String(button === node))); if (automationState) renderTaskWorkbench(automationState); }; });
 $('a-new').onclick = () => editTask(); $('a-editor-close').onclick = () => { $('a-editor').hidden = true; };
-$('a-detail-edit').onclick = () => editTask(taskSelected());
-$('a-detail-result').onclick = guarded(async () => { if (taskSelected()?.latest?.status === 'ok') renderResult(await api.readResult(taskSelected().latest.resultName)); });
+$('a-detail-edit').onclick = guarded(() => taskSelected()?.inspection ? openInspection(null, taskSelected().id) : editTask(taskSelected()));
+$('a-detail-result').onclick = guarded(async () => {
+  const run = taskSelected()?.latest;
+  if (run?.inspectionId) await openInspection(run.inspectionId);
+  else if (run?.status === 'ok') renderResult(await api.readResult(run.resultName));
+});
 $('a-detail-log').onclick = guarded(() => showAutomationLog(taskSelected().latest.id));
 $('a-detail-run-now').onclick = guarded(() => automationRequest({ action: 'run', ids: [selectedTaskId] }));
 $('a-detail-delete').onclick = guarded(async () => { await automationRequest({ action: 'delete-task', id: selectedTaskId }); $('a-editor').hidden = true; });

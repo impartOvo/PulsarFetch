@@ -14,6 +14,7 @@ function fixture(t) {
 function pair(root,id,options={}) {
   const source=options.source||'browser', name=`${source}-${id}.json`, dates=options.dates||['2025-01-01','2025-01-01'];
   const summary={method:source,status:'ok',input:{type:'父ASIN',value:'DEMO-PARENT',country:'加拿大',shop:'示例店铺',match:'精确',...options.input},query:{tab:'父ASIN'},dates,fetchedAt:options.savedAt||'2025-02-01T00:00:00Z'};
+  if (options.purchaseStatus !== undefined) summary.requestFilters = { purchase_status: options.purchaseStatus };
   const rows=options.rows||[{parent_asin:'DEMO-PARENT',currency_code:'CAD',volume:0,amount:null,local_name:'示例 泳装',price_list:[{seller_sku:'00123',volume:0,price:'=1+1'}]}];
   fs.writeFileSync(path.join(root,'results',name),JSON.stringify(summary));fs.writeFileSync(path.join(root,'results',`${source}-data-${id}.json`),JSON.stringify({data:{list:rows}}));return name;
 }
@@ -54,6 +55,18 @@ test('comparison aligns identity and actual currency, keeps missing unknown, rej
   const overlap=pair(root,'overlap');assert.equal(execute({action:'compare',leftName:left,rightName:overlap},root).comparable,false);
   const foreign=pair(root,'foreign',{dates:['2025-01-02','2025-01-02'],input:{shop:'其他示例店铺'}});assert.equal(execute({action:'compare',leftName:left,rightName:foreign},root).comparable,false);
   const converted=pair(root,'converted',{dates:['2025-01-02','2025-01-02'],rows:[{parent_asin:'DEMO-PARENT',currency_code:'USD',volume:0,amount:0}]});assert.equal(execute({action:'compare',leftName:left,rightName:converted},root).comparable,false);
+});
+test('daily keeps different return bases and comparisons suppress only incompatible return deltas',t=>{
+  const root=fixture(t), rows=[{parent_asin:'DEMO-PARENT',currency_code:'CAD',volume:4,amount:20,return_count:2,return_goods_count:1}];
+  const left=pair(root,'event',{purchaseStatus:0,rows});
+  pair(root,'same-day-order',{purchaseStatus:1,rows});
+  const right=pair(root,'next-day-order',{purchaseStatus:1,rows,dates:['2025-01-02','2025-01-02']});
+  assert.equal(execute({action:'daily'},root).count,3);
+  const result=execute({action:'compare',leftName:left,rightName:right},root);
+  assert.equal(result.comparable,true);
+  assert.equal(result.items[0].metrics.volume.delta,0);
+  assert.equal(result.items[0].metrics.return_count.delta,null);
+  assert.equal(result.items[0].metrics.return_goods_count.delta,null);
 });
 test('actual mixed row currencies remain separate daily facts regardless of selected input currency',t=>{
   const root=fixture(t);pair(root,'mixed',{input:{currency:'USD'},rows:[{parent_asin:'DEMO-PARENT',currency_code:'CAD',volume:0,amount:null},{parent_asin:'DEMO-PARENT',currency_code:'EUR',volume:2,amount:20}]});

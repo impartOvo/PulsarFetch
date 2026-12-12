@@ -37,6 +37,7 @@ namespace ProductDiagnosis
                 if (!CanRefreshVisibleWindow) return;
                 if (Get<UIElement>("MonitorPage").IsVisible) RefreshMonitor();
                 if (Get<UIElement>("AutomationPage").IsVisible) RefreshDashboard();
+                if (!inspectionRunning && Get<UIElement>("InspectionPage").IsVisible) RefreshInspection();
             };
         }
         private void WireFeatureEvents()

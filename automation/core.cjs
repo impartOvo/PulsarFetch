@@ -45,6 +45,11 @@ function normalizeTask(raw) {
     days: [...new Set(raw.days)].sort(), time: raw.time };
   const input = validate({ type: task.type, value: task.value, match: task.match, source: task.source, currency: task.currency, country: task.country, shop: task.shop, ...resolveDates(task) });
   for (const key of ['type', 'value', 'match', 'country', 'shop']) task[key] = input[key] || '';
+  if (raw.inspection !== undefined) {
+    if (!raw.inspection || typeof raw.inspection.ads !== 'boolean' || typeof raw.inspection.stock !== 'boolean') throw new Error('巡检分支设置无效');
+    const { ads, stock } = require('../inspection/core.cjs').normalize({ ...task, ads: raw.inspection.ads, stock: raw.inspection.stock });
+    task.inspection = { ads, stock };
+  }
   if (raw.group !== undefined) {
     if (typeof raw.group !== 'string' || raw.group.trim().length > 120) throw new Error('任务分组最多 120 字符');
     task.group = raw.group.trim();

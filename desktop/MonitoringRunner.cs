@@ -9,14 +9,14 @@ namespace ProductDiagnosis
 {
     internal static class MonitoringRunner
     {
-        internal static object Call(string root, string dataRoot, object packet)
+        internal static object Call(string root, string dataRoot, object packet, int timeoutMs = 240000)
         {
             var info = NativeWindow.NodeStartInfo(root, new[] { Path.Combine(root, "workspace.cjs"), "--data", dataRoot });
             info.RedirectStandardInput = true;
             using (var process = new Process { StartInfo = info }) {
                 process.Start(); var output = process.StandardOutput.ReadToEndAsync(); var error = process.StandardError.ReadToEndAsync();
                 using (var writer = new StreamWriter(process.StandardInput.BaseStream, new UTF8Encoding(false))) writer.Write(ReportData.Serializer().Serialize(packet));
-                if (!process.WaitForExit(240000)) { process.Kill(); throw new TimeoutException("工作台操作超时，请检查连接或查看日志。"); }
+                if (!process.WaitForExit(timeoutMs)) { process.Kill(); throw new TimeoutException("工作台操作超时，请检查连接或查看日志。"); }
                 if (process.ExitCode != 0) throw new InvalidOperationException(error.Result.Trim());
                 return ReportData.Serializer().DeserializeObject(output.Result);
             }

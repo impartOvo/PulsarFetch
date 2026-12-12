@@ -10,7 +10,7 @@ namespace ProductDiagnosis
 {
     internal sealed partial class NativeWindow
     {
-        private bool closeToTray, exitRequested;
+        private bool closeToTray, returnsByOrderDate, exitRequested;
         private volatile bool sessionEnding;
         private const int SmShuttingDown = 0x2000;
         [DllImport("user32.dll")]
@@ -46,16 +46,22 @@ namespace ProductDiagnosis
         }
         private void InitializeSettings()
         {
-            try { object value; var settings = ReadAppPreferences(); closeToTray = settings.TryGetValue("closeToTray", out value) && value is bool && (bool)value; EnsureTray(); }
-            catch (Exception error) { closeToTray = false; SetText("SettingsNotice", "设置读取失败：" + error.Message); }
+            try {
+                object value; var settings = ReadAppPreferences();
+                closeToTray = settings.TryGetValue("closeToTray", out value) && value is bool && (bool)value;
+                returnsByOrderDate = settings.TryGetValue("returnsByOrderDate", out value) && value is bool && (bool)value;
+                EnsureTray();
+            } catch (Exception error) { closeToTray = false; SetText("SettingsNotice", "设置读取失败：" + error.Message); }
             Get<CheckBox>("CloseToTrayBox").IsChecked = closeToTray;
+            Get<CheckBox>("ReturnsByOrderDateBox").IsChecked = returnsByOrderDate;
             Window.IsVisibleChanged += delegate { UpdateRefreshTimers(); };
             Window.StateChanged += delegate { UpdateRefreshTimers(); };
             if (Application.Current != null) Application.Current.SessionEnding += delegate { BeginSessionEnd(); };
         }
-        private void SaveAppPreferences(bool enabled)
+        private void SaveAppPreferences(bool enabled, bool byOrderDate)
         {
             var settings = ReadAppPreferences(); settings["version"] = 1; settings["closeToTray"] = enabled;
+            settings["returnsByOrderDate"] = byOrderDate;
             // Create the recovery entry before enabling hide-on-close.
             bool previous = closeToTray; closeToTray = enabled;
             try {
@@ -63,6 +69,7 @@ namespace ProductDiagnosis
                 string temporary = SettingsPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
                 try { File.WriteAllText(temporary, ReportData.Serializer().Serialize(settings), new UTF8Encoding(false)); if (File.Exists(SettingsPath)) File.Replace(temporary, SettingsPath, null); else File.Move(temporary, SettingsPath); }
                 finally { if (File.Exists(temporary)) File.Delete(temporary); }
+                returnsByOrderDate = byOrderDate;
             } catch { closeToTray = previous; EnsureTray(); throw; }
         }
         private void EnsureTray()
@@ -94,22 +101,33 @@ namespace ProductDiagnosis
         }
         private void ExitFromTray()
         {
-            if (collector != null && !collector.HasExited) RestoreFromTray();
+            if (inspectionRunning || collector != null && !collector.HasExited) RestoreFromTray();
             exitRequested = true; Window.Close(); exitRequested = false;
         }
         private void WireSettingsEvents()
         {
             Get<RadioButton>("NavSettings").Checked += delegate { ShowPage("settings"); };
             var toggle = Get<CheckBox>("CloseToTrayBox");
-            toggle.Click += delegate {
-                try { SaveAppPreferences(toggle.IsChecked == true); SetText("SettingsNotice", ""); }
-                catch (Exception error) { toggle.IsChecked = closeToTray; SetText("SettingsNotice", "设置保存失败：" + error.Message); }
+            var returnToggle = Get<CheckBox>("ReturnsByOrderDateBox");
+            RoutedEventHandler save = delegate {
+                try { SaveAppPreferences(toggle.IsChecked == true, returnToggle.IsChecked == true); SetText("SettingsNotice", ""); }
+                catch (Exception error) {
+                    toggle.IsChecked = closeToTray; returnToggle.IsChecked = returnsByOrderDate;
+                    SetText("SettingsNotice", "设置保存失败：" + error.Message);
+                }
             };
+            toggle.Click += save;
+            returnToggle.Click += save;
         }
         private void SettingsSmokeCheck()
         {
             ShowPage("settings");
             var toggle = Get<CheckBox>("CloseToTrayBox");
+            var returnToggle = Get<CheckBox>("ReturnsByOrderDateBox");
+            Require(returnToggle.IsChecked == false, "退货退款默认应按发生时间统计。");
+            returnToggle.IsChecked = true;
+            returnToggle.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Require((bool)ReadAppPreferences()["returnsByOrderDate"], "退货退款统计口径未保存。");
             toggle.IsChecked = true;
             toggle.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
             Require((bool)ReadAppPreferences()["closeToTray"] && trayIcon != null, "后台运行设置未保存或托盘未创建。");
@@ -134,6 +152,10 @@ namespace ProductDiagnosis
             toggle.IsChecked = false;
             toggle.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
             Require(!(bool)ReadAppPreferences()["closeToTray"] && trayIcon == null, "关闭后台运行后托盘未释放。");
+            Require((bool)ReadAppPreferences()["returnsByOrderDate"], "托盘设置覆盖了退货退款统计口径。");
+            returnToggle.IsChecked = false;
+            returnToggle.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Require(!(bool)ReadAppPreferences()["returnsByOrderDate"], "未恢复按退货退款发生时间统计。");
         }
     }
 }

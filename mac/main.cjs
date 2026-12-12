@@ -20,7 +20,13 @@ app.setPath('userData', path.join(app.getPath('appData'), 'Lingxing Search'));
 app.setName('PulsarFetch');
 if (smokeRoot) app.setPath('userData', smokeRoot);
 let window, child, lastBundle, stage = '就绪', logs = [], smokeFinished = false;
-let appPreferences = { closeToTray: false }, tray, quitting = false;
+let appPreferences = { closeToTray: false, returnsByOrderDate: false }, tray, quitting = false, inspectionActive = false, listingActive = false;
+async function runListing(request) {
+  if (listingActive) throw new Error('本窗口已有竞品采集正在运行。');
+  listingActive = true;
+  try { return await workspace.execute({ module: 'listing', request }, dataRoot()); }
+  finally { listingActive = false; }
+}
 function restoreWindow(page) {
   if (!window || window.isDestroyed()) createWindow();
   else { if (window.isMinimized()) window.restore(); window.show(); window.focus(); }
@@ -153,12 +159,38 @@ function runCollector(input, helpOnly = false) {
 function registerIPC() {
   ipcMain.handle('preferences', (_, request) => {
     if (request?.action === 'read') return appPreferences;
-    if (request?.action !== 'save' || typeof request.closeToTray !== 'boolean') throw new Error('设置操作无效。');
+    if (request?.action !== 'save' || typeof request.closeToTray !== 'boolean' ||
+        (request.returnsByOrderDate !== undefined && typeof request.returnsByOrderDate !== 'boolean')) throw new Error('设置操作无效。');
     const previous = appPreferences;
     try { appPreferences = { ...appPreferences, closeToTray: request.closeToTray }; updateTray(); appPreferences = preferences.save(dataRoot(), request); return appPreferences; }
     catch (error) { appPreferences = previous; updateTray(); throw error; }
   });
-  ipcMain.handle('feature', (_, packet) => workspace.execute(packet, dataRoot()));
+  ipcMain.handle('feature', async (_, packet) => {
+    if (packet?.module === 'listing' && packet.request?.action === 'run') return runListing(packet.request);
+    const run = packet?.module === 'inspection' && ['run', 'retry'].includes(packet.request?.action);
+    if (!run) return workspace.execute(packet, dataRoot());
+    if (inspectionActive) throw new Error('本窗口已有巡检正在运行。');
+    inspectionActive = true;
+    try { return await workspace.execute(packet, dataRoot()); } finally { inspectionActive = false; }
+  });
+  ipcMain.handle('import-listing-board', async () => {
+    const selected = await dialog.showOpenDialog(window, { title: '导入亚马逊榜单',
+      properties: ['openFile'], filters: [{ name: '榜单 JSON', extensions: ['json'] }] });
+    if (selected.canceled || !selected.filePaths.length) return null;
+    return runListing({ action: 'run', step: 'competitor-collection', boardFile: selected.filePaths[0] });
+  });
+  ipcMain.handle('open-listing', async (_, id) => {
+    const { folder } = await workspace.execute({ module: 'listing', request: { action: 'folder', id } }, dataRoot());
+    const error = await shell.openPath(folder);
+    if (error) throw new Error(error);
+  });
+  ipcMain.handle('open-inspection', async (_, id) => {
+    if (typeof id !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) throw new Error('巡检运行 ID 无效。');
+    const folder = path.join(dataRoot(), '.private', 'inspection', 'runs', id);
+    if (!fs.existsSync(path.join(folder, 'run.json'))) throw new Error('未找到该巡检记录。');
+    const error = await shell.openPath(folder);
+    if (error) throw new Error(error);
+  });
   ipcMain.handle('open-export', async (_, file) => { const error = await shell.openPath(confinedExport(file)); if (error) throw new Error(error); });
   ipcMain.handle('open-target', (_, target) => openTarget(target));
   ipcMain.handle('mcp', (_, request) => mcp.execute(request, dataRoot()));
@@ -198,6 +230,8 @@ function createWindow() {
   window.webContents.on('will-navigate', event => event.preventDefault());
   window.on('close', event => {
     if (!smoke && !collectOnce && !quitting && appPreferences.closeToTray && tray) { event.preventDefault(); window.hide(); if (app.dock) app.dock.hide(); return; }
+    if (inspectionActive) { event.preventDefault(); send('show-page', 'inspection'); return; }
+    if (listingActive) { event.preventDefault(); send('show-page', 'listing'); return; }
     if (child) { event.preventDefault(); status('采集正在进行，请等待完成后关闭'); }
   });
   window.on('closed', () => { window = null; if (!smoke && !collectOnce && !quitting && !appPreferences.closeToTray) app.quit(); });
@@ -334,7 +368,7 @@ else if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (window && !window.isDestroyed()) { if (window.isMinimized()) window.restore(); window.show(); window.focus(); } else createWindow(); });
   app.whenReady().then(() => {
-    try { appPreferences = preferences.read(dataRoot()); updateTray(); } catch (error) { appPreferences = { closeToTray: false }; updateTray(); log('设置读取失败：' + error.message); }
+    try { appPreferences = preferences.read(dataRoot()); updateTray(); } catch (error) { appPreferences = { closeToTray: false, returnsByOrderDate: false }; updateTray(); log('设置读取失败：' + error.message); }
     registerIPC();
     Menu.setApplicationMenu(Menu.buildFromTemplate([
       { label: 'PulsarFetch', submenu: [{ role: 'about', label: '关于 PulsarFetch' }, { type: 'separator' }, { role: 'quit', label: '退出 PulsarFetch' }] },
@@ -349,7 +383,9 @@ else {
     app.on('activate', () => restoreWindow());
   }).catch(error => { if (smoke) finishSmoke(error); else if (collectOnce) finishCollectionTest(error); else dialog.showErrorBox('启动失败', error.message); });
   app.on('before-quit', event => {
-    if (child) { event.preventDefault(); quitting = false; restoreWindow(); status('采集正在进行，请等待完成后退出'); }
+    if (inspectionActive) { event.preventDefault(); quitting = false; restoreWindow('inspection'); }
+    else if (listingActive) { event.preventDefault(); quitting = false; restoreWindow('listing'); }
+    else if (child) { event.preventDefault(); quitting = false; restoreWindow(); status('采集正在进行，请等待完成后退出'); }
     else quitting = true;
   });
   app.on('will-quit', () => { if (tray) { tray.destroy(); tray = null; } });

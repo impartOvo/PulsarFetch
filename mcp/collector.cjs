@@ -81,21 +81,27 @@ async function capture(input, overrides = {}) {
   const options = shared.validate({ ...input, source: 'mcp' });
   if (options['save-template'] || options.diagnostics) throw new Error('MCP 通道不保存浏览器请求模板或网络抓包，请关闭这两个选项。');
   const root = overrides.root || shared.DATA_ROOT;
+  const purchaseStatus = shared.readAppPreferences(root).returnsByOrderDate ? 1 : 0;
   const config = overrides.config || settings.read(root);
   const client = overrides.client || new LingxingClient(config);
   const start = Date.now();
   try {
     console.log('正在连接领星 MCP…');
-    await client.connect();
-    const selectedScope = scope(options, await client.call('customer_review_country_sellers', {}));
+    if (!overrides.connected) await client.connect();
+    const selectedScope = scope(options, overrides.choices || await client.call('customer_review_country_sellers', {}));
     console.log('阶段：筛选与采集');
     const query = await productQuery(client, options, selectedScope), dates = dateRange(options);
     const collected = await paginate(client, 'query_product_performance_asin_lists', {
       start_date: dates.from, end_date: dates.to, date_type: 'purchase', date_range_type: 0,
+      purchase_status: purchaseStatus,
       ...selectedScope, summary_field: query.summary_field,
       ...(query.search_field ? { search_field: query.search_field } : {}), search_value: query.search_value
     }, 500);
-    if (!collected.total) throw new Error('MCP 产品表现没有匹配记录；请核对商品、日期和范围，未将空响应解释为零销量。');
+    if (!collected.total && !overrides.allowEmpty) throw new Error('MCP 产品表现没有匹配记录；请核对商品、日期和范围，未将空响应解释为零销量。');
+    if (overrides.expectedSid && collected.rows.some(row => {
+      const ids = [].concat(row.sids ?? row.sid ?? []).flatMap(id => String(id).split(',')).filter(Boolean);
+      return ids.length && (ids.length !== 1 || ids[0] !== String(overrides.expectedSid));
+    })) throw new Error('产品表现返回了超出明确店铺范围的数据。');
     if (query.resolved && collected.rows.some(row => !query.search_value.includes(row[query.search_field]))) {
       throw new Error('MCP 返回了超出 Listing 解析范围的商品，已停止保存，请核对工具筛选口径。');
     }
@@ -108,7 +114,7 @@ async function capture(input, overrides = {}) {
       query: { type: options.type, value: options.value, tab: query.tab }, resolved: query.resolved,
       ...(process.env.LINGXING_AUTOMATION_RUN_ID ? { automation: { taskId: process.env.LINGXING_AUTOMATION_TASK_ID, runId: process.env.LINGXING_AUTOMATION_RUN_ID } } : {}),
       appliedFilters: { country: options.country || null, shop: options.shop || null, match: options.match, currency: selectedScope.currency_code },
-      requestFilters: { mids: selectedScope.mids, sids: selectedScope.sids, search_field: query.search_field },
+      requestFilters: { mids: selectedScope.mids, sids: selectedScope.sids, search_field: query.search_field, purchase_status: purchaseStatus },
       dates: [dates.from, dates.to], pagination: { total: collected.total, collected: collected.total, pageSize: 500, pages: collected.pages },
       fetchedAt: new Date().toISOString(), elapsedMs: Date.now() - start,
       responseSummary: shared.summary(collected.body), responseHash: shared.businessHash(collected.body), status: 'ok' };
@@ -120,6 +126,6 @@ async function capture(input, overrides = {}) {
     console.log('结果：' + result);
     return result;
   } catch (error) { throw new Error(settings.safeError(error, config)); }
-  finally { await client.close(); }
+  finally { if (!overrides.connected) await client.close(); }
 }
 module.exports = { capture, scope, paginate, productQuery, dateRange };

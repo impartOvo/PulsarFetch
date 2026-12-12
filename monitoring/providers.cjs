@@ -48,12 +48,17 @@ async function inventory(root, rule, overrides = {}) {
       if (!sids.includes(String(seller.sid))) sids.push(String(seller.sid));
     }
     const rows = [];
-    for (const sid of sids) {
-      let offset = 0, total = null; const pageIdentities = new Set();
+    for (const sid of sids) rows.push(...await stockRows(client, sid, rule));
+    return normalizeInventory(rows, new Set(sids));
+  } finally { await client.close(); }
+}
+async function stockRows(client, sid, rule) {
+      const rows = [], pageIdentities = new Set();
+      let offset = 0, total = null;
       for (;;) {
-        const body = await client.call('get_fba_stock_list', { offset, length: 500, sid,
+        const body = await client.call('get_fba_stock_list', { offset, length: 500, sid: String(sid),
           fulfillment_channel_type: 'FBA', is_hide_zero_stock: '0', is_parant_asin_merge: '0',
-          search_field: FIELDS[rule.type], search_value: rule.value, query_fba_storage_quantity_list: true });
+          search_field: FIELDS[rule.type], search_value: rule.value || '', query_fba_storage_quantity_list: true });
         const data = body?.list ? body : body?.data;
         if (!data || !Array.isArray(data.list) || (typeof data.total !== 'number' && !(typeof data.total === 'string' && /^\d+$/.test(data.total))) || !Number.isSafeInteger(Number(data.total)) || Number(data.total) < 0) throw new Error('库存分页结构无效。');
         if (total === null) total = Number(data.total);
@@ -61,14 +66,12 @@ async function inventory(root, rule, overrides = {}) {
         const signature = JSON.stringify(data.list.map(row => [row.sid, row.seller_sku, row.fnsku, row.unique_id]));
         if (data.list.length && pageIdentities.has(signature)) throw new Error('库存返回重复分页。');
         pageIdentities.add(signature);
-        if (data.list.some(row => String(row.sid) !== sid)) throw new Error('库存响应超出明确店铺范围。');
+        if (data.list.some(row => String(row.sid) !== String(sid))) throw new Error('库存响应超出明确店铺范围。');
         rows.push(...data.list); offset += data.list.length;
         if (offset === total) break;
         if (!data.list.length || offset > total) throw new Error('库存分页未完整收齐。');
       }
-    }
-    return normalizeInventory(rows, new Set(sids));
-  } finally { await client.close(); }
+      return rows;
 }
 function normalizeDashboards(pendingBody, overdueBody) {
   const stores = new Map();
@@ -129,4 +132,4 @@ async function mail(root, overrides = {}) {
     return normalizeDashboards(...bodies);
   } finally { try { if (context) await context.close(); } finally { await browser.close(); } }
 }
-module.exports = { inventory, mail, normalizeInventory, normalizeDashboards, isDashboard, MAIL_URL };
+module.exports = { inventory, stockRows, mail, normalizeInventory, normalizeDashboards, isDashboard, MAIL_URL };

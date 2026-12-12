@@ -65,6 +65,7 @@ namespace ProductDiagnosis
             Get<DataGrid>("AutoTasksGrid").SelectionChanged += delegate { if (!automationUpdating) { var row = SelectedAutomationTask(); if (row != null) FillAutomationTask(row.Raw); UpdateTaskInspector(); } };
             Click("AutoViewResultButton", () => {
                 var row = Get<DataGrid>("AutoRunsGrid").SelectedItem as AutomationRunRow;
+                if (row != null && row.InspectionId.Length > 0) { OpenInspection(row.InspectionId); return; }
                 if (row == null || row.State != "成功" || string.IsNullOrEmpty(row.ResultName)) { SetText("AutoNotice", "请选择一条成功的运行记录。"); return; }
                 if (Path.GetFileName(row.ResultName) != row.ResultName) throw new InvalidDataException("结果文件名无效。");
                 OpenCollection(Path.Combine(resultsDirectory, row.ResultName), true); ShowPage("results");
@@ -297,9 +298,11 @@ namespace ProductDiagnosis
     internal sealed class AutomationRunRow
     {
         public string Id { get; private set; } public string Name { get; private set; } public string State { get; private set; } public string Started { get; private set; } public string Dates { get; private set; } public string Message { get; private set; } public string ResultName { get; private set; }
+        public string InspectionId { get; private set; }
         internal AutomationRunRow(object raw) {
             Id = ReportData.TextAt(raw, "id"); Name = ReportData.TextAt(raw, "taskName"); State = NativeWindow.AutomationStateLabel(ReportData.TextAt(raw, "status")); Started = NativeWindow.AutomationTime(ReportData.TextAt(raw, "createdAt"));
-            Dates = ReportData.TextAt(raw, "dates", "from") + " — " + ReportData.TextAt(raw, "dates", "to");
+            InspectionId = ReportData.TextAt(raw, "inspectionId");
+            Dates = ReportData.Value(raw, "task", "inspection") != null ? "见巡检记录" : ReportData.TextAt(raw, "dates", "from") + " — " + ReportData.TextAt(raw, "dates", "to");
             Message = ReportData.TextAt(raw, "error"); if (Message.Length == 0) Message = ReportData.TextAt(raw, "trigger") == "schedule" ? "定时触发" : "手动触发";
             ResultName = ReportData.TextAt(raw, "resultName");
         }

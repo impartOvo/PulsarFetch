@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { chromium } = require('playwright');
-const { PRIVATE, RESULTS, PAGE_URL, DATA_HOSTS, args, validate, mkdirs, saveJson, replayHeaders, captureSummary, businessHash, summary } = require('./shared');
+const { DATA_ROOT, PAGE_URL, DATA_HOSTS, args, validate, readAppPreferences, saveJson, replayHeaders, captureSummary, businessHash, summary } = require('./shared');
 
 function reportRequest(request) {
   const url = new URL(request.url());
@@ -26,6 +26,7 @@ function matchesReport(response, value, offset, length, scope) {
     return !!body && matchesProduct(body, value) && Number(body.offset) === offset &&
       (length === undefined || Number(body.length) === length) &&
       Object.entries(scope).every(([key, expected]) => {
+        if (key === 'purchase_status') return Number(body[key] ?? 0) === expected;
         if (['sids', 'mids'].includes(key)) {
           const ids = filterIds(body[key]);
           return typeof expected === 'number' ? ids.length === expected : JSON.stringify(ids.sort()) === JSON.stringify(filterIds(expected).sort());
@@ -197,6 +198,7 @@ async function collectPages(page, firstResponse, queryValue) {
   let items = [...payload.data.list];
   const request = reportRequest(firstResponse.request());
   const scope = Object.fromEntries(['mids','sids','start_date','end_date','summary_field','currency_code','search_field'].map(key => [key, request[key]]));
+  scope.purchase_status = Number(request.purchase_status ?? 0);
   let pageSize = Number(request.length) || items.length;
   let pages = 1;
   const pager = page.locator('.el-pagination').first();
@@ -227,17 +229,20 @@ async function collectPages(page, firstResponse, queryValue) {
   return { body: { ...payload, data: { ...payload.data, list: items } }, total, pageSize, pages };
 }
 
-async function capture(options) {
-  mkdirs();
-  const isolated = process.env.LINGXING_ISOLATED_CAPTURE === '1';
-  const templatePath = path.join(PRIVATE, 'request-template.json');
+async function capture(options, overrides = {}) {
+  const root = overrides.root || DATA_ROOT, privateDir = path.join(root, '.private'), results = path.join(root, 'results');
+  const returnsByOrderDate = readAppPreferences(root).returnsByOrderDate;
+  fs.mkdirSync(privateDir, { recursive: true });
+  fs.mkdirSync(results, { recursive: true });
+  const isolated = overrides.isolated || process.env.LINGXING_ISOLATED_CAPTURE === '1';
+  const templatePath = path.join(privateDir, 'request-template.json');
   if (!isolated && fs.existsSync(templatePath)) fs.unlinkSync(templatePath);
-  const diagnosticsPath = path.join(PRIVATE, 'last-captures.json');
+  const diagnosticsPath = path.join(privateDir, 'last-captures.json');
   if (!isolated && fs.existsSync(diagnosticsPath)) fs.unlinkSync(diagnosticsPath);
   const start = performance.now();
-  const profile = path.join(PRIVATE, 'chrome-profile');
-  const sessionPath = path.join(PRIVATE, 'session-storage.json');
-  const authPath = path.join(PRIVATE, 'auth-state.json');
+  const profile = path.join(privateDir, 'chrome-profile');
+  const sessionPath = path.join(privateDir, 'session-storage.json');
+  const authPath = path.join(privateDir, 'auth-state.json');
   if (isolated && !fs.existsSync(authPath)) throw new Error('自动化尚无可用登录态，请先在采集条件页手动完成一次采集。');
   let browser = null, context;
   try {
@@ -307,12 +312,22 @@ async function capture(options) {
     }
     const country = await chooseCountry(page, options.country);
     const shop = await chooseShop(page, options.shop);
+    if (overrides.singleShop && shop !== options.shop) throw new Error('巡检需填写与实际选择完全一致的店铺名称。');
     const dates = options.from ? await chooseDates(page, options.from, options.to) : await choosePeriod(page, options.period);
+    const returnOption = page.locator('label').filter({ hasText: '按下单时间统计退货退款' }).filter({ visible: true });
+    if (await returnOption.count() === 1) {
+      const checkbox = returnOption.locator('input[type="checkbox"]');
+      if (await checkbox.isChecked() !== returnsByOrderDate) await returnOption.click();
+    } else if (returnsByOrderDate) {
+      throw new Error('未找到领星「按下单时间统计退货退款」选项，未采集其他口径的数据。可改用 MCP 通道。');
+    }
     const search = queryValue ? await chooseSearchType(page, queryType) : page.locator('.ak-advanced-input__new').first();
     const match = queryValue ? await chooseMatchMode(page, options.match) : null;
     await search.locator('.search-input input').fill(queryValue);
-    const scope = { start_date: dates[0], end_date: dates[1] };
-    if (!queryValue) scope.sids = 1;
+    const scope = { start_date: dates[0], end_date: dates[1], purchase_status: returnsByOrderDate ? 1 : 0 };
+    if (overrides.expectedMid) scope.mids = overrides.expectedMid;
+    if (overrides.expectedSid) scope.sids = overrides.expectedSid;
+    else if (!queryValue || overrides.singleShop) scope.sids = 1;
     const matchingResponse = page.waitForResponse(response => matchesReport(response, queryValue, 0, undefined, scope), { timeout: 20000 });
     recording = options.diagnostics;
     await search.locator('.lx_combo_search').click();
@@ -327,11 +342,11 @@ async function capture(options) {
     if (options.diagnostics) saveJson(diagnosticsPath, seen.map(captureSummary));
     const confirmedRequest = firstResponse.request();
     const { search_field, mids, sids, offset, length } = reportRequest(confirmedRequest);
-    const requestFilters = { search_field, mids, sids, offset, length };
+    const requestFilters = { search_field, mids, sids, offset, length, purchase_status: scope.purchase_status };
     if (Boolean(options.country) !== Boolean(filterIds(mids).length)) throw new Error('商品请求的国家筛选与所选范围不一致。');
     if (Boolean(options.shop) !== Boolean(filterIds(sids).length)) throw new Error('商品请求的店铺筛选与所选范围不一致。');
     const stamp = new Date().toISOString().replace(/[:.]/g, '-') + (isolated ? '-' + randomUUID() : '');
-    const resultPath = path.join(RESULTS, `browser-${stamp}.json`);
+    const resultPath = path.join(results, `browser-${stamp}.json`);
     const result = {
       method: 'browser', input: options, resolved, query: { type: queryType, value: queryValue, tab: tabType },
       ...(isolated ? { automation: { taskId: process.env.LINGXING_AUTOMATION_TASK_ID, runId: process.env.LINGXING_AUTOMATION_RUN_ID } } : {}),
@@ -354,7 +369,7 @@ async function capture(options) {
         capturedAt: result.fetchedAt
       });
     }
-    saveJson(path.join(RESULTS, `browser-data-${stamp}.json`), collected.body);
+    saveJson(path.join(results, `browser-data-${stamp}.json`), collected.body);
     saveJson(resultPath, result);
     console.log(JSON.stringify({ ...result, rows: `[${rows.length} rows]`, template: options['save-template'] ? '已按需保存私有爬虫模板' : '未保存爬虫模板' }, null, 2));
     console.log(`结果：${resultPath}`);

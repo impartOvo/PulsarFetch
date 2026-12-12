@@ -156,28 +156,33 @@ document.querySelector('[data-page=monitor]').addEventListener('click',guarded(r
 document.querySelector('[data-page=automation]').addEventListener('click',guarded(()=>api.feature ? dashboard() : undefined));
 setInterval(()=>{ if(!api.feature)return;if(!$('monitor').hidden)guarded(refreshMonitor)();if(!$('automation').hidden)guarded(dashboard)(); },15000);
 
-// App preferences control the GUI lifecycle; system schedules remain independent.
-titles.settings = ['设置', '管理窗口关闭方式和本机后台运行。'];
+titles.settings = ['设置', '管理采集统计口径与窗口后台运行。'];
 if (api.onShowPage) api.onShowPage(page => { if (page === 'settings') document.querySelector('[data-page=settings]').click(); });
 const trayToggle = $('close-to-tray');
-let savedCloseToTray;
+const returnToggle = $('returns-by-order-date');
+let savedPreferences;
+function syncPreferenceToggles(disabled) {
+  trayToggle.checked = savedPreferences.closeToTray;
+  returnToggle.checked = savedPreferences.returnsByOrderDate;
+  trayToggle.disabled = returnToggle.disabled = disabled;
+}
 document.querySelector('[data-page=settings]').addEventListener('click', guarded(async () => {
-  if (savedCloseToTray !== undefined) return;
+  if (savedPreferences) return;
   const saved = await api.preferences({action:'read'});
-  if (savedCloseToTray !== undefined) return;
-  trayToggle.checked = savedCloseToTray = saved.closeToTray;
-  trayToggle.disabled = false;
+  if (savedPreferences) return;
+  savedPreferences = saved;
+  syncPreferenceToggles(false);
 }));
-trayToggle.addEventListener('change', async () => {
-  trayToggle.disabled = true;
+async function savePreferences() {
+  trayToggle.disabled = returnToggle.disabled = true;
   try {
-    const saved = await api.preferences({action:'save', closeToTray:trayToggle.checked});
-    savedCloseToTray = saved.closeToTray;
+    savedPreferences = await api.preferences({action:'save', closeToTray:trayToggle.checked, returnsByOrderDate:returnToggle.checked});
     set('preferences-notice', '');
   } catch (error) {
     set('preferences-notice', '设置保存失败：' + error.message);
   } finally {
-    trayToggle.checked = savedCloseToTray;
-    trayToggle.disabled = false;
+    syncPreferenceToggles(false);
   }
-});
+}
+trayToggle.addEventListener('change', savePreferences);
+returnToggle.addEventListener('change', savePreferences);

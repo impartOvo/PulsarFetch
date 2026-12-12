@@ -37,6 +37,10 @@ function read(root, name) {
   return bundle;
 }
 function grain(b) { return b.summary.requestFilters?.summary_field || b.summary.query?.tab || b.item.type; }
+function returnBasis(b) {
+  const status = b.summary.requestFilters?.purchase_status;
+  return status === 1 ? '按下单时间' : status === 0 ? '按退货／退款发生时间' : '历史记录未标注';
+}
 function canonicalMembership(value, key = '') {
   // Seller/country membership is a set, not an ordered list. Keep all scope
   // metadata while making object property order and stable ID representation
@@ -66,7 +70,7 @@ function scope(b) {
   return JSON.stringify([i.source,i.country,i.shop,actual,grain(b),unfiltered ? null : s.input?.match ?? null,s.resolved?.identifiers?.slice().sort() ?? null]);
 }
 function allShopProducts(bundle) { return bundle.summary.input?.value === '' && Boolean(bundle.item.shop); }
-function conditions(b) { return JSON.stringify([scope(b),b.item.type,b.item.value,b.item.from,b.item.to]); }
+function conditions(b) { return JSON.stringify([scope(b),returnBasis(b),b.item.type,b.item.value,b.item.from,b.item.to]); }
 function quality(b) {
   const warnings = [], {item,rows,summary}=b;
   if (!item.savedAt || !Number.isFinite(Date.parse(item.savedAt))) warnings.push('缺少有效采集时间');
@@ -113,8 +117,9 @@ function daily(root) {
     const ids=b.rows.map(r=>identity(b,r)), keys=b.rows.map((r,i)=>JSON.stringify([ids[i],r.currency_code ?? null])), duplicates=new Set(keys.filter((id,i)=>keys.indexOf(id)!==i));
     for(const [n,row] of b.rows.entries()) {
       const id=ids[n]; if(!id || !row.currency_code || duplicates.has(keys[n]) || !b.item.savedAt || !Number.isFinite(Date.parse(b.item.savedAt))) {warnings.push(`${b.name}: 缺少唯一标识、币种或时间，已跳过不确定记录`);continue;}
-      const key=JSON.stringify([b.item.from,scope(b),id,row.currency_code]);
+      const key=JSON.stringify([b.item.from,scope(b),returnBasis(b),id,row.currency_code]);
       facts.set(key,{date:b.item.from,identity:id,grain:grain(b),country:b.item.country,shop:b.item.shop,currency:row.currency_code,source:b.item.source,name:b.name,savedAt:b.item.savedAt,
+        returnBasis:returnBasis(b),
         entity:JSON.parse(id)[1],metrics:Object.fromEntries(METRICS.map(k=>[k,row[k] ?? null])),quality:b.item.quality,
         snapshot:{afn_fulfillable_quantity:row.afn_fulfillable_quantity ?? null,observedAt:b.item.savedAt}});
     }
@@ -125,6 +130,7 @@ function daily(root) {
 function compare(root,leftName,rightName) {
   const a=read(root,leftName), b=read(root,rightName), warnings=[];
   if(scope(a)!==scope(b)) warnings.push('来源、国家店铺范围、匹配条件或统计粒度不一致');
+  const mixedReturnBasis = returnBasis(a) !== returnBasis(b);
   if(!a.item.type || !b.item.type || a.item.type!==b.item.type ||
     !(allShopProducts(a) && allShopProducts(b)) && (!a.item.value || a.item.value!==b.item.value)) warnings.push('查询商品条件不一致或缺失');
   const days=x=>(Date.parse(x.item.to)-Date.parse(x.item.from))/86400000+1;
@@ -142,9 +148,10 @@ function compare(root,leftName,rightName) {
     const [id]=JSON.parse(key), l=left.get(key), r=right.get(key);
     if(!l || !r) {warnings.push((!l?leftIds:rightIds).has(id)?'相同商品实际币种不一致':'部分商品仅存在于一个期间，缺失不作为零');continue;}
     items.push({identity:id,entity:JSON.parse(id)[1],grain:grain(a),currency:l.currency_code,leftName,rightName,from:a.item.from,to:b.item.to,
-      metrics:Object.fromEntries(METRICS.map(k=>{const lv=l[k]??null,rv=r[k]??null;return [k,{left:lv,right:rv,delta:typeof lv==='number'&&typeof rv==='number'?rv-lv:null}];}))});
+      metrics:Object.fromEntries(METRICS.map(k=>{const lv=l[k]??null,rv=r[k]??null; const comparable = !mixedReturnBasis || !['return_goods_count','return_count'].includes(k); return [k,{left:lv,right:rv,delta:comparable&&typeof lv==='number'&&typeof rv==='number'?rv-lv:null}];}))});
   }
   if(warnings.includes('相同商品实际币种不一致')) return {comparable:false,warnings:[...new Set(warnings)],items:[]};
+  if(mixedReturnBasis) warnings.push('退货退款统计口径不同或未标注，不计算退货量、退款量差值');
   warnings.push('库存及可售天数是各次采集时快照，不作历史库存差值');
   return {comparable:items.length>0,warnings:[...new Set(warnings)],items};
 }
@@ -158,7 +165,7 @@ function csvCell(value) {
 }
 function exportResult(root,name,format) {
   if(!['xlsx','csv'].includes(format)) throw new Error('导出格式无效');
-  const b=read(root,name), prefix={ '采集文件':name,'来源':b.item.source,'采集时间':b.item.savedAt,'开始日期':b.item.from,'结束日期':b.item.to,'国家范围':b.item.country,'店铺范围':b.item.shop,'统计粒度':grain(b) };
+  const b=read(root,name), prefix={ '采集文件':name,'来源':b.item.source,'采集时间':b.item.savedAt,'开始日期':b.item.from,'结束日期':b.item.to,'国家范围':b.item.country,'店铺范围':b.item.shop,'统计粒度':grain(b),'退货退款统计':returnBasis(b) };
   const main=b.rows.map((row,n)=>({...row,...prefix,'汇总行号':n+1}));
   const linked=b.rows.flatMap((row,n)=>(Array.isArray(row.price_list)?row.price_list:[]).map(child=>({'汇总行号':n+1,'父商品标识':identity(b,row),...child})));
   const info=table([{...prefix,'币种列表':b.item.currencies,'警告':b.item.quality.warnings,'空值说明':'XLSX 空单元格为 null；CSV \\N 为 null，字面反斜线文本加一个反斜线转义；数字 0 保持为 0','统计说明':'汇总与关联MSKU独立展示，不相加；库存为采集时快照；CSV 仅含汇总并保留原始关联明细 JSON'}]);

@@ -140,3 +140,14 @@ test('tray creation failure never persists a hidden-window preference', async t 
   assert.equal(h.handlers.get('preferences')(null,{action:'read'}).closeToTray,false);
   assert.equal(require('../mac/preferences.cjs').read(h.userData).closeToTray,false);
 });
+
+test('return attribution preference defaults off and persists independently of tray', async t => {
+  const h = await host(t), request = h.handlers.get('preferences');
+  assert.equal(request(null, { action: 'read' }).returnsByOrderDate, false);
+  request(null, { action: 'save', closeToTray: false, returnsByOrderDate: true });
+  request(null, { action: 'save', closeToTray: true });
+  assert.equal(require('../mac/preferences.cjs').read(h.userData).returnsByOrderDate, true);
+  assert.throws(() => request(null, { action: 'save', closeToTray: true, returnsByOrderDate: 'yes' }));
+  request(null, { action: 'save', closeToTray: true, returnsByOrderDate: false });
+  assert.equal(require('../mac/preferences.cjs').read(h.userData).returnsByOrderDate, false);
+});

@@ -31,9 +31,10 @@ function automationRender(state) {
   if (automationRunsJSON !== runsJSON) {
     $('a-runs').replaceChildren();
     for (const run of state.runs) {
-      const row = automationCells($('a-runs'), [run.taskName, automationLabel(run.status), automationTime(run.createdAt), `${run.dates.from} — ${run.dates.to}`, run.error || (run.trigger === 'backfill' ? '原计划日期补采' : run.trigger === 'schedule' ? '定时触发' : '手动触发')]);
+      const row = automationCells($('a-runs'), [run.taskName, automationLabel(run.status), automationTime(run.createdAt), run.task?.inspection ? '见巡检记录' : `${run.dates.from} — ${run.dates.to}`, run.error || (run.trigger === 'backfill' ? '原计划日期补采' : run.trigger === 'schedule' ? '定时触发' : '手动触发')]);
       const cell = document.createElement('td'); row.append(cell);
-      if (run.status === 'ok') automationButton(cell, '查看结果', async () => renderResult(await api.readResult(run.resultName)));
+      if (run.inspectionId) automationButton(cell, '查看巡检', () => openInspection(run.inspectionId));
+      else if (run.status === 'ok') automationButton(cell, '查看结果', async () => renderResult(await api.readResult(run.resultName)));
       automationButton(cell, '日志', () => showAutomationLog(run.id));
     }
     automationRunsJSON = runsJSON;

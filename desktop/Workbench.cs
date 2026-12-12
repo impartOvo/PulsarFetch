@@ -42,10 +42,16 @@ namespace ProductDiagnosis
                 RevealAutomationEditor();
             });
             Click("BrowserCollectButton", () => { Get<ComboBox>("SourceBox").SelectedIndex = 0; ShowPage("collect"); });
-            Click("AutoEditButton", () => { var row = SelectedAutomationTask(); if (row != null) { FillAutomationTask(row.Raw); RevealAutomationEditor(); } });
+            Click("AutoEditButton", () => {
+                var row = SelectedAutomationTask(); if (row == null) return;
+                if (ReportData.Value(row.Raw, "inspection") != null) { OpenInspection(presetId: row.Id); return; }
+                FillAutomationTask(row.Raw); RevealAutomationEditor();
+            });
             Click("AutoCloseEditorButton", () => Get<UIElement>("AutoEditorCard").Visibility = Visibility.Collapsed);
             Click("AutoDetailResultButton", () => {
                 var task = SelectedAutomationTask(); if (task == null) return;
+                string inspectionId = ReportData.TextAt(task.Raw, "latest", "inspectionId");
+                if (inspectionId.Length > 0) { OpenInspection(inspectionId); return; }
                 string name = ReportData.TextAt(task.Raw, "latest", "resultName");
                 if (ReportData.TextAt(task.Raw, "latest", "status") != "ok" || name.Length == 0 || Path.GetFileName(name) != name) return;
                 OpenCollection(Path.Combine(resultsDirectory, name), true); ShowPage("results");
@@ -124,7 +130,8 @@ namespace ProductDiagnosis
         private void UpdateTaskInspector()
         {
             var row = SelectedAutomationTask();
-            Get<Button>("AutoDetailResultButton").IsEnabled = row != null && ReportData.TextAt(row.Raw, "latest", "status") == "ok";
+            Get<Button>("AutoDetailResultButton").IsEnabled = row != null && (ReportData.TextAt(row.Raw, "latest", "status") == "ok" ||
+                ReportData.TextAt(row.Raw, "latest", "inspectionId").Length > 0);
             Get<Button>("AutoEditButton").IsEnabled = row != null;
             Get<Button>("AutoDetailLogButton").IsEnabled = row != null && ReportData.TextAt(row.Raw, "latest", "id").Length > 0;
             if (row == null) {

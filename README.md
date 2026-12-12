@@ -39,17 +39,21 @@ PulsarFetch 将商品查询变成可重复运行的采集任务：选定商品�
 
 采集内容为领星「产品表现」的所选期间汇总，字段取决于账号权限与实际响应。应用负责采集、展示和留档，经营分析由使用者或接收文件的 AI 完成。[查看数据口径 →](docs/data-format.md)
 
-v1.5.0 新增批量计划、数据导出与本机监控。[监控与导出使用说明 →](docs/monitoring.md)
+## v1.5.2 新增功能
+
+- **店铺巡检**可按站点时区比较两期销售和流量，按需通过领星 MCP 获取 SP、SB、SD 广告活动和 FBA 库存。保存预设后可设置整轮定时，单独重跑未完成分支，并复制异常交接。 [店铺巡检说明](docs/workbench.md#店铺巡检)
+- **上新品**接受 Amazon Best Sellers 类目链接。可采集前 100 名榜单、指定详情页数量，或离线导入已有的 `board.json`。每轮结果和日志保存在本机，可从应用打开运行文件夹。遇到网站验证或限流时，当轮采集可能中止。
+- **退货退款统计**可在「设置」中选择按下单时间统计。默认仍按原口径采集，设置适用于后续查询，历史结果保留原统计口径。 [更新记录](docs/release-notes.md)
 
 ## 下载安装
 
-| 平台 | v1.5.0 安装包 | 启动方式 |
+| 平台 | v1.5.2 安装包 | 启动方式 |
 | :--- | :--- | :--- |
-| Windows x64 | [下载 ZIP](https://github.com/impartOvo/win-lingxing-search/releases/download/v1.5.0/PulsarFetch-1.5.0-windows-x64.zip) | 完整解压后运行 `PulsarFetch.exe` |
-| macOS · Apple 芯片 | [下载 ARM64 ZIP](https://github.com/impartOvo/win-lingxing-search/releases/download/v1.5.0/PulsarFetch-1.5.0-mac-arm64.zip) | 将 `PulsarFetch.app` 放到固定位置后打开 |
-| macOS · Intel | [下载 x64 ZIP](https://github.com/impartOvo/win-lingxing-search/releases/download/v1.5.0/PulsarFetch-1.5.0-mac-x64.zip) | 将 `PulsarFetch.app` 放到固定位置后打开 |
+| Windows x64 | [下载 ZIP](https://github.com/impartOvo/win-lingxing-search/releases/download/v1.5.2/PulsarFetch-1.5.2-windows-x64.zip) | 完整解压后运行 `PulsarFetch.exe` |
+| macOS · Apple 芯片 | [下载 ARM64 ZIP](https://github.com/impartOvo/win-lingxing-search/releases/download/v1.5.2/PulsarFetch-1.5.2-mac-arm64.zip) | 将 `PulsarFetch.app` 放到固定位置后打开 |
+| macOS · Intel | [下载 x64 ZIP](https://github.com/impartOvo/win-lingxing-search/releases/download/v1.5.2/PulsarFetch-1.5.2-mac-x64.zip) | 将 `PulsarFetch.app` 放到固定位置后打开 |
 
-[全部版本与 SHA256 校验文件](https://github.com/impartOvo/win-lingxing-search/releases) · [更新记录](docs/release-notes.md)
+[v1.5.2 发布页与 SHA256 校验文件](https://github.com/impartOvo/win-lingxing-search/releases/tag/v1.5.2) · [更新记录](docs/release-notes.md)
 
 Windows 需要 .NET Framework 4.8 / 4.8.1；Mac 需要 macOS 13 或以上。安装包包含运行时，无需另外安装 Node.js 或 Python。**浏览器通道**另需安装 Google Chrome；MCP 通道使用领星提供的服务地址和授权。
 
