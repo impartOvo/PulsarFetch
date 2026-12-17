@@ -91,7 +91,7 @@ namespace ProductDiagnosis
             } catch { icon.Dispose(); throw; }
         }
         private void DisposeTray() { if (trayIcon != null) { trayIcon.Visible = false; var menu = trayIcon.ContextMenuStrip; var icon = trayIcon.Icon; trayIcon.Dispose(); trayIcon = null; if (menu != null) menu.Dispose(); if (icon != null) icon.Dispose(); } }
-        private void RestoreFromTray() { Window.Show(); Window.ShowInTaskbar = true; if (Window.WindowState == WindowState.Minimized) Window.WindowState = WindowState.Normal; Window.Activate(); }
+        internal void RestoreFromTray() { if (SessionIsEnding) return; Window.Show(); Window.ShowInTaskbar = true; if (Window.WindowState == WindowState.Minimized) Window.WindowState = WindowState.Normal; Window.Activate(); }
         private void HideInTray() { EnsureTray(); if (trayIcon == null) throw new InvalidOperationException("托盘尚未就绪。"); Window.Hide(); Window.ShowInTaskbar = false; }
         private bool TryHideToTray(System.ComponentModel.CancelEventArgs closing)
         {

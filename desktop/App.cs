@@ -32,6 +32,20 @@ namespace ProductDiagnosis
             if (args.Length > 0 && args[0] == "--automation-tick") return AutomationRunner.Run(Root, args);
             if (args.Length > 0 && args[0] == "--monitor-tick") return MonitoringRunner.Run(Root, args);
             var options = LaunchOptions.Parse(args);
+            if (options.IsTest || options.Preview != null) return RunDesktop(options, null);
+            using (var instance = new DesktopInstance(Root))
+            {
+                if (!instance.IsPrimary)
+                {
+                    instance.ActivatePrimary();
+                    return 0;
+                }
+                return RunDesktop(options, instance);
+            }
+        }
+
+        private static int RunDesktop(LaunchOptions options, DesktopInstance instance)
+        {
             int exitCode = 0;
             string failure = null;
             NativeWindow desktop = null;
@@ -42,6 +56,7 @@ namespace ProductDiagnosis
                 {
                     var application = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
                     desktop = new NativeWindow(Root, options);
+                    if (instance != null) instance.Listen(application.Dispatcher, desktop.RestoreFromTray);
                     application.DispatcherUnhandledException += delegate(object sender, DispatcherUnhandledExceptionEventArgs error) {
                         if (options.IsTest) { desktop.TestFailure = error.Exception.Message; application.Shutdown(1); }
                         else desktop.ShowError(error.Exception);
