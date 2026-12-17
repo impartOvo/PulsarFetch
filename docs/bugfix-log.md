@@ -84,7 +84,7 @@ Windows 计划任务以交互用户身份，每分钟直接启动控制台程序
 
 ## 2026-11-14 · 自动化任务乱码与刷新问题
 
-修复提交：[e863435](https://github.com/impartOvo/win-lingxing-search/commit/e863435cf8e86dfcab0283af7163a3062382b46e)。修复已同步至 `main`、`mac`，并纳入 [v1.3.0 发布版本](https://github.com/impartOvo/win-lingxing-search/releases/tag/v1.3.0)。修复当时应用版本字段仍为 `1.2.2`，因此旧版下载包不能仅凭相同版本字段判断是否包含修复；安装时请使用 v1.3.0。
+修复提交：[e863435](https://github.com/impartOvo/PulsarFetch/commit/e863435cf8e86dfcab0283af7163a3062382b46e)。修复已同步至 `main`、`mac`，并纳入 [v1.3.0 发布版本](https://github.com/impartOvo/PulsarFetch/releases/tag/v1.3.0)。修复当时应用版本字段仍为 `1.2.2`，因此旧版下载包不能仅凭相同版本字段判断是否包含修复；安装时请使用 v1.3.0。
 
 ### BUG-20261114-01：保存、编辑任务后中文乱码
 

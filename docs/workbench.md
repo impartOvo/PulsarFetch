@@ -37,7 +37,7 @@ PulsarFetch 的核心是采集、展示和留档。Windows 保留 WPF，Mac 保�
 3. Mac 替换为 `PulsarFetch.app`，首次启动后同步系统计划；继续使用 `~/Library/Application Support/Lingxing Search/` 保存数据，以继承已有记录、登录与 MCP 配置。应用 bundle ID 和系统计划 ID 保持兼容。
 4. 检查首页的任务条件与下次执行。已有浏览器任务不会自动切换到 MCP。
 
-仓库地址继续使用 `impartOvo/win-lingxing-search`，下载包及应用显示为 PulsarFetch。旧浏览器／MCP 结果文件名、私有配置格式与加密标识保留兼容。
+GitHub 仓库地址为 `impartOvo/PulsarFetch`，下载包及应用显示为 PulsarFetch。旧浏览器／MCP 结果文件名、私有配置格式与加密标识保留兼容。
 
 本次本地验证覆盖 Windows 原生程序、公共采集与调度测试、Mac 界面的合成数据交互。Mac 原生构建、自检与解压检查由发布工作流在两个架构分别执行；真实账号与系统定时需在 Mac 实机验证。
 # 设置与托盘后台运行

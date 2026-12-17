@@ -6,7 +6,7 @@
 - 巡检支持命名预设、整轮定时、重跑未完成分支与异常交接。每轮摘要和运行日志保存在本机。
 - 新增「上新品」，支持 Amazon Best Sellers 类目榜单和指定数量商品详情，也可离线导入 `board.json`。兼容经典商品要点区、德国站商品事实折叠区和快速预览。网站验证或限流可能中止当轮采集。
 - 「设置」新增按下单时间统计退货退款。原口径仍为默认，历史结果保留原口径。
-- 解压与升级方式见 [README](https://github.com/impartOvo/win-lingxing-search/blob/v1.5.2/README.md)。Windows、Apple 芯片 Mac 和 Intel Mac 各有独立安装包及 SHA256 文件。
+- 解压与升级方式见 [README](https://github.com/impartOvo/PulsarFetch/blob/v1.5.2/README.md)。Windows、Apple 芯片 Mac 和 Intel Mac 各有独立安装包及 SHA256 文件。
 
 ## v1.5.1 · 托盘、退出与全店采集修复
 

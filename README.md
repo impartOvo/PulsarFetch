@@ -6,8 +6,8 @@
 
 领星 ERP 商品数据采集工具 · Windows / macOS · 浏览器 / MCP
 
-[![Release](https://img.shields.io/github/v/release/impartOvo/win-lingxing-search?style=flat-square&color=63d8e6&label=release)](https://github.com/impartOvo/win-lingxing-search/releases/latest)
-[![Windows CI](https://img.shields.io/github/actions/workflow/status/impartOvo/win-lingxing-search/build-windows.yml?branch=main&style=flat-square&label=Windows%20CI)](https://github.com/impartOvo/win-lingxing-search/actions/workflows/build-windows.yml)
+[![Release](https://img.shields.io/github/v/release/impartOvo/PulsarFetch?style=flat-square&color=63d8e6&label=release)](https://github.com/impartOvo/PulsarFetch/releases/latest)
+[![Windows CI](https://img.shields.io/github/actions/workflow/status/impartOvo/PulsarFetch/build-windows.yml?branch=main&style=flat-square&label=Windows%20CI)](https://github.com/impartOvo/PulsarFetch/actions/workflows/build-windows.yml)
 [![License](https://img.shields.io/badge/license-MIT-929aa6?style=flat-square)](LICENSE)
 
 **[下载安装](#下载安装) · [快速开始](#快速开始) · [MCP 教程](#mcp-使用教程) · [定时采集](#定时采集) · [文档](#文档与支持)**
@@ -49,11 +49,11 @@ PulsarFetch 将商品查询变成可重复运行的采集任务：选定商品�
 
 | 平台 | v1.5.2 安装包 | 启动方式 |
 | :--- | :--- | :--- |
-| Windows x64 | [下载 ZIP](https://github.com/impartOvo/win-lingxing-search/releases/download/v1.5.2/PulsarFetch-1.5.2-windows-x64.zip) | 完整解压后运行 `PulsarFetch.exe` |
-| macOS · Apple 芯片 | [下载 ARM64 ZIP](https://github.com/impartOvo/win-lingxing-search/releases/download/v1.5.2/PulsarFetch-1.5.2-mac-arm64.zip) | 将 `PulsarFetch.app` 放到固定位置后打开 |
-| macOS · Intel | [下载 x64 ZIP](https://github.com/impartOvo/win-lingxing-search/releases/download/v1.5.2/PulsarFetch-1.5.2-mac-x64.zip) | 将 `PulsarFetch.app` 放到固定位置后打开 |
+| Windows x64 | [下载 ZIP](https://github.com/impartOvo/PulsarFetch/releases/download/v1.5.2/PulsarFetch-1.5.2-windows-x64.zip) | 完整解压后运行 `PulsarFetch.exe` |
+| macOS · Apple 芯片 | [下载 ARM64 ZIP](https://github.com/impartOvo/PulsarFetch/releases/download/v1.5.2/PulsarFetch-1.5.2-mac-arm64.zip) | 将 `PulsarFetch.app` 放到固定位置后打开 |
+| macOS · Intel | [下载 x64 ZIP](https://github.com/impartOvo/PulsarFetch/releases/download/v1.5.2/PulsarFetch-1.5.2-mac-x64.zip) | 将 `PulsarFetch.app` 放到固定位置后打开 |
 
-[v1.5.2 发布页与 SHA256 校验文件](https://github.com/impartOvo/win-lingxing-search/releases/tag/v1.5.2) · [更新记录](docs/release-notes.md)
+[v1.5.2 发布页与 SHA256 校验文件](https://github.com/impartOvo/PulsarFetch/releases/tag/v1.5.2) · [更新记录](docs/release-notes.md)
 
 Windows 需要 .NET Framework 4.8 / 4.8.1；Mac 需要 macOS 13 或以上。安装包包含运行时，无需另外安装 Node.js 或 Python。**浏览器通道**另需安装 Google Chrome；MCP 通道使用领星提供的服务地址和授权。
 
@@ -221,8 +221,8 @@ Windows 用当前用户 DPAPI 加密 MCP 密钥，迁移到其他用户或电脑
 Windows 使用 C# / WPF，Mac 使用 Electron，公共采集与调度逻辑运行在 Node.js。MCP 客户端基于官方 TypeScript SDK。开发需要 Node.js 24 与 npm；Windows 另需 .NET Framework 编译器，Mac 另需 Xcode 命令行工具。
 
 ```sh
-git clone https://github.com/impartOvo/win-lingxing-search.git
-cd win-lingxing-search
+git clone https://github.com/impartOvo/PulsarFetch.git
+cd PulsarFetch
 npm ci
 npm test
 ```
@@ -267,7 +267,7 @@ npm run mac:pack -- --arm64 --dir
 | 升级、迁移与界面说明 | [工作台](docs/workbench.md) · [隐私](docs/privacy.md) |
 | 查看修复与版本记录 | [Bug 修复记录](docs/bugfix-log.md) · [更新记录](docs/release-notes.md) |
 
-遇到问题可提交 [Issue](https://github.com/impartOvo/win-lingxing-search/issues)，附上系统、版本、复现步骤及去除敏感信息后的错误日志。`main` 与 `mac` 保留完整项目源码，`main0.9` / `mac0.9` 为历史备份。
+遇到问题可提交 [Issue](https://github.com/impartOvo/PulsarFetch/issues)，附上系统、版本、复现步骤及去除敏感信息后的错误日志。`main` 与 `mac` 保留完整项目源码，`main0.9` / `mac0.9` 为历史备份。
 
 ## License
 
