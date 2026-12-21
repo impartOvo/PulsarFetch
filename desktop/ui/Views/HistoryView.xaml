@@ -1,0 +1,117 @@
+          <!-- Page: 历史结果 (HistoryView) -->
+          <Grid x:Name="HistoryPage" Grid.Row="1" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="*"/>
+              <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Compact Filter & Export Card -->
+            <Border Style="{StaticResource Card}" Padding="16,14">
+              <StackPanel>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.2*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="0.85*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="0.95*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="0.85*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="136"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="136"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel>
+                    <TextBlock Text="商品／任务搜索" Style="{StaticResource Label}"/>
+                    <TextBox x:Name="HistorySearchBox" MinHeight="34"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Text="国家" Style="{StaticResource Label}"/>
+                    <TextBox x:Name="HistoryCountryBox" MinHeight="34"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="4">
+                    <TextBlock Text="店铺" Style="{StaticResource Label}"/>
+                    <TextBox x:Name="HistoryShopBox" MinHeight="34"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="6">
+                    <TextBlock Text="采集通道" Style="{StaticResource Label}"/>
+                    <ComboBox x:Name="HistorySourceBox" MinHeight="34"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="8">
+                    <TextBlock Text="数据开始日期" Style="{StaticResource Label}"/>
+                    <DatePicker x:Name="HistoryFromPicker" MinHeight="34"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="10">
+                    <TextBlock Text="数据结束日期" Style="{StaticResource Label}"/>
+                    <DatePicker x:Name="HistoryToPicker" MinHeight="34"/>
+                  </StackPanel>
+                </Grid>
+
+                <DockPanel Margin="0,12,0,0">
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <ComboBox x:Name="ExportFormatBox" Width="136" MinHeight="32" Margin="0,0,8,0"/>
+                    <Button x:Name="ExportHistoryButton" Style="{StaticResource PrimaryButton}" Height="32" Padding="13,0" Content="导出选中结果" Margin="0,0,8,0"/>
+                    <Button x:Name="OpenExportsButton" Style="{StaticResource CompactButton}" Content="打开导出目录"/>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal">
+                    <Button x:Name="HistoryFilterButton" Style="{StaticResource CompactButton}" Content="筛选" Margin="0,0,8,0"/>
+                    <Button x:Name="HistoryClearButton" Style="{StaticResource CompactButton}" Content="清空筛选"/>
+                  </StackPanel>
+                </DockPanel>
+                <TextBlock x:Name="HistoryFeatureNotice" Foreground="{DynamicResource AccentBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
+              </StackPanel>
+            </Border>
+
+            <!-- Table Action Bar -->
+            <DockPanel Grid.Row="1" Margin="0,12,0,10">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="RefreshHistoryButton" Style="{StaticResource CompactButton}" Content="刷新" Margin="0,0,8,0"/>
+                <Button x:Name="LoadHistoryButton" Style="{StaticResource PrimaryButton}" Height="32" Padding="14,0" Content="查看选中结果"/>
+              </StackPanel>
+              <TextBlock x:Name="HistoryCountText" Foreground="{DynamicResource TextMuted}" FontSize="12"/>
+            </DockPanel>
+
+            <!-- History Table -->
+            <Border Grid.Row="2" Style="{StaticResource Card}" Padding="0">
+              <DataGrid x:Name="HistoryGrid">
+                <DataGrid.Columns>
+                  <DataGridTextColumn Header="采集时间" Binding="{Binding SavedAt}" Width="140"/>
+                  <DataGridTextColumn Header="商品" Binding="{Binding Value}" Width="150"/>
+                  <DataGridTextColumn Header="国家" Binding="{Binding Country}" Width="92"/>
+                  <DataGridTextColumn Header="店铺" Binding="{Binding Shop}" Width="125"/>
+                  <DataGridTextColumn Header="通道" Binding="{Binding Source}" Width="68"/>
+                  <DataGridTextColumn Header="币种" Binding="{Binding Currency}" Width="64"/>
+                  <DataGridTextColumn Header="数据日期" Binding="{Binding Dates}" Width="200"/>
+                  <DataGridTextColumn Header="记录数" Binding="{Binding Count}" Width="64"/>
+                  <DataGridTextColumn Header="质量提示" Binding="{Binding Quality}" Width="*"/>
+                </DataGrid.Columns>
+              </DataGrid>
+            </Border>
+
+            <!-- Daily Archive & Comparison Expander -->
+            <Expander Grid.Row="3" Header="日级存档与跨期对比" Margin="0,12,0,0">
+              <StackPanel>
+                <WrapPanel Margin="0,0,0,10">
+                  <ComboBox x:Name="CompareLeftBox" Width="260" MinHeight="34" DisplayMemberPath="Display" Margin="0,0,8,6"/>
+                  <ComboBox x:Name="CompareRightBox" Width="260" MinHeight="34" DisplayMemberPath="Display" Margin="0,0,8,6"/>
+                  <Button x:Name="CompareButton" Style="{StaticResource CompactButton}" Content="对比两次采集" Margin="0,0,8,6"/>
+                  <Button x:Name="DailyButton" Style="{StaticResource CompactButton}" Content="查看日级存档" Margin="0,0,0,6"/>
+                </WrapPanel>
+                <TextBlock x:Name="DataAnalysisNotice" Foreground="{DynamicResource TextMuted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                <DataGrid x:Name="DataAnalysisGrid" Height="190">
+                  <DataGrid.Columns>
+                    <DataGridTextColumn Header="日期 / 项目" Binding="{Binding Label}" Width="175"/>
+                    <DataGridTextColumn Header="商品 / 范围" Binding="{Binding Scope}" Width="*"/>
+                    <DataGridTextColumn Header="币种" Binding="{Binding Currency}" Width="65"/>
+                    <DataGridTextColumn Header="指标" Binding="{Binding Metric}" Width="95"/>
+                    <DataGridTextColumn Header="数值 / 前期" Binding="{Binding Left}" Width="108"/>
+                    <DataGridTextColumn Header="后期" Binding="{Binding Right}" Width="98"/>
+                    <DataGridTextColumn Header="变化" Binding="{Binding Delta}" Width="98"/>
+                  </DataGrid.Columns>
+                </DataGrid>
+              </StackPanel>
+            </Expander>
+          </Grid>

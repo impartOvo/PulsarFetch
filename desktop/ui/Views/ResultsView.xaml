@@ -1,0 +1,228 @@
+          <!-- Page: 当前结果 (ResultsView) -->
+          <Grid x:Name="ResultsPage" Grid.Row="1" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Segmented View Tabs -->
+            <Border Background="{DynamicResource InsetBg}" BorderBrush="{DynamicResource BorderSubtle}"
+                    BorderThickness="1" CornerRadius="8" Padding="3" HorizontalAlignment="Left" Margin="0,0,0,14">
+              <StackPanel Orientation="Horizontal">
+                <RadioButton x:Name="ResultRecordsTab" GroupName="ResultTabs" Style="{StaticResource TabButton}" Content="商品数据" IsChecked="True"/>
+                <RadioButton x:Name="ResultInfoTab" GroupName="ResultTabs" Style="{StaticResource TabButton}" Content="采集信息"/>
+                <RadioButton x:Name="ResultJsonTab" GroupName="ResultTabs" Style="{StaticResource TabButton}" Content="原始 JSON" Margin="0"/>
+              </StackPanel>
+            </Border>
+
+            <!-- Info Tab -->
+            <TextBox x:Name="ResultInfoBox" Grid.Row="1" Visibility="Collapsed" IsReadOnly="True"
+                     TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                     VerticalContentAlignment="Top" Padding="20" Background="{DynamicResource CardBg}"/>
+
+            <!-- Raw JSON Tab -->
+            <TextBox x:Name="ResultJsonBox" Grid.Row="1" Visibility="Collapsed" IsReadOnly="True"
+                     TextWrapping="NoWrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                     VerticalContentAlignment="Top" FontFamily="Consolas" FontSize="12" Padding="20"
+                     Background="{DynamicResource LogBg}" Foreground="{DynamicResource LogFg}"/>
+
+            <!-- Empty State -->
+            <StackPanel Grid.Row="1" x:Name="EmptyResults" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Border Width="64" Height="64" CornerRadius="32" Background="{DynamicResource AccentSoftBg}"
+                      BorderBrush="{DynamicResource AccentBorderBrush}" BorderThickness="1" HorizontalAlignment="Center">
+                <TextBlock Text="&#xE9F9;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"
+                           FontSize="28" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <TextBlock x:Name="EmptyResultsText" Text="还没有采集结果" FontSize="18" FontWeight="SemiBold"
+                         HorizontalAlignment="Center" Margin="0,18,0,8"/>
+              <TextBlock Text="完成一次采集后，在这里查看商品数据" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center"/>
+              <Button x:Name="GoCollectButton" Content="去采集" Style="{StaticResource PrimaryButton}" Width="132" Margin="0,20,0,0"/>
+            </StackPanel>
+
+            <!-- Main Data Dashboard -->
+            <ScrollViewer Grid.Row="1" x:Name="ResultScroll" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
+              <StackPanel Margin="0,0,6,0">
+                <!-- Record Selector Bar -->
+                <Border Style="{StaticResource Card}" Padding="16,13">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <ComboBox x:Name="ResultRowBox" MinHeight="36">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate><TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis"/></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                      <TextBlock x:Name="ResultDatesText" Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="2,8,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center">
+                      <Button x:Name="EditQueryButton" Style="{StaticResource CompactButton}" Content="修改条件" Margin="0,0,8,0"/>
+                      <Button x:Name="OpenJsonButton" Style="{StaticResource CompactButton}" Content="打开 JSON"/>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+
+                <!-- 4-Column KPI Metric Strip -->
+                <UniformGrid Columns="4" Margin="0,14,0,0">
+                  <Border Style="{StaticResource Card}" Padding="18,16" Margin="0,0,12,0">
+                    <StackPanel>
+                      <TextBlock Text="销量" Foreground="{DynamicResource TextMuted}" FontSize="12"/>
+                      <TextBlock x:Name="SalesValue" Text="—" FontSize="27" FontWeight="SemiBold" Margin="0,8,0,6"/>
+                      <TextBlock Text="件 · 所选时间段" FontSize="11" Foreground="{DynamicResource TextFaint}"/>
+                    </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource Card}" Padding="18,16" Margin="0,0,12,0">
+                    <StackPanel>
+                      <TextBlock x:Name="AmountLabel" Text="销售额" Foreground="{DynamicResource TextMuted}" FontSize="12"/>
+                      <TextBlock x:Name="AmountValue" Text="—" FontSize="27" FontWeight="SemiBold" Margin="0,8,0,6"/>
+                      <TextBlock Text="所选时间段" FontSize="11" Foreground="{DynamicResource TextFaint}"/>
+                    </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource Card}" Padding="18,16" Margin="0,0,12,0">
+                    <StackPanel>
+                      <TextBlock Text="退货率" Foreground="{DynamicResource TextMuted}" FontSize="12"/>
+                      <TextBlock x:Name="ReturnValue" Text="—" FontSize="27" FontWeight="SemiBold"
+                                 Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,6"/>
+                      <TextBlock x:Name="ReturnCountText" Text="退货量 —" FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                    </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource Card}" Padding="18,16">
+                    <StackPanel>
+                      <TextBlock x:Name="AdAmountLabel" Text="广告销售额" Foreground="{DynamicResource TextMuted}" FontSize="12"/>
+                      <TextBlock x:Name="AdAmountValue" Text="—" FontSize="27" FontWeight="SemiBold"
+                                 Foreground="{DynamicResource AccentBrush}" Margin="0,8,0,6"/>
+                      <TextBlock Text="领星广告归因数据" FontSize="11" Foreground="{DynamicResource TextFaint}"/>
+                    </StackPanel>
+                  </Border>
+                </UniformGrid>
+
+                <!-- Lower 2-Column Analytical Grid -->
+                <Grid Margin="0,14,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="268"/>
+                  </Grid.ColumnDefinitions>
+
+                  <!-- Left Column: Traffic + Variants -->
+                  <StackPanel>
+                    <Border Style="{StaticResource Card}">
+                      <StackPanel>
+                        <DockPanel>
+                          <Border DockPanel.Dock="Right" Style="{StaticResource PillBadge}">
+                            <TextBlock x:Name="ConversionText" Text="转化率 —" Foreground="{DynamicResource AccentBrush}"
+                                       FontSize="11" FontWeight="SemiBold"/>
+                          </Border>
+                          <TextBlock Text="流量与转化" Style="{StaticResource SectionTitle}"/>
+                        </DockPanel>
+
+                        <Grid Margin="0,16,0,18">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                          </Grid.ColumnDefinitions>
+                          <StackPanel>
+                            <TextBlock Text="会话数" Foreground="{DynamicResource TextMuted}" FontSize="11"/>
+                            <TextBlock x:Name="SessionsValue" Text="—" FontSize="24" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                          </StackPanel>
+                          <StackPanel Grid.Column="1">
+                            <TextBlock Text="页面浏览量" Foreground="{DynamicResource TextMuted}" FontSize="11"/>
+                            <TextBlock x:Name="ViewsValue" Text="—" FontSize="24" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                          </StackPanel>
+                        </Grid>
+
+                        <DockPanel Margin="0,0,0,7">
+                          <TextBlock DockPanel.Dock="Right" x:Name="BrowserSessionsText" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                          <TextBlock Text="浏览器端会话" Foreground="{DynamicResource TextMuted}" FontSize="11"/>
+                        </DockPanel>
+                        <ProgressBar x:Name="BrowserSessionsBar" Value="0"/>
+
+                        <DockPanel Margin="0,14,0,7">
+                          <TextBlock DockPanel.Dock="Right" x:Name="MobileSessionsText" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                          <TextBlock Text="手机 App 会话" Foreground="{DynamicResource TextMuted}" FontSize="11"/>
+                        </DockPanel>
+                        <ProgressBar x:Name="MobileSessionsBar" Value="0" Foreground="{DynamicResource SecondaryBarBrush}"/>
+                      </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Padding="0" Margin="0,14,0,0">
+                      <StackPanel>
+                        <Border BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="18,13">
+                          <DockPanel>
+                            <Border DockPanel.Dock="Right" Background="{DynamicResource InsetBg}" BorderBrush="{DynamicResource BorderSubtle}"
+                                    BorderThickness="1" CornerRadius="10" Padding="9,3">
+                              <TextBlock x:Name="VariantCount" Foreground="{DynamicResource TextMuted}" FontSize="11"/>
+                            </Border>
+                            <StackPanel Orientation="Horizontal">
+                              <TextBlock x:Name="VariantHeading" Text="关联 MSKU" Style="{StaticResource SectionTitle}"/>
+                              <Button Style="{StaticResource HelpIcon}" Content="点击列名可排序，左右滚动查看完整字段。"/>
+                            </StackPanel>
+                          </DockPanel>
+                        </Border>
+                        <DataGrid x:Name="VariantGrid" Height="250">
+                          <DataGrid.Columns>
+                            <DataGridTextColumn Header="品名" Binding="{Binding ProductName}" Width="125"/>
+                            <DataGridTextColumn Header="MSKU" Binding="{Binding MSKU}" Width="210"/>
+                            <DataGridTextColumn Header="SKU" Binding="{Binding SKU}" Width="165"/>
+                            <DataGridTextColumn Header="店铺 / 国家" Binding="{Binding Store}" Width="165"/>
+                            <DataGridTextColumn Header="销量" Binding="{Binding Sales, StringFormat={}{0:N0}, TargetNullValue=—}" Width="68"/>
+                            <DataGridTextColumn Header="售价" Binding="{Binding Price, StringFormat={}{0:N2}, TargetNullValue=—}" Width="82"/>
+                          </DataGrid.Columns>
+                        </DataGrid>
+                        <Border BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="16,9">
+                          <TextBlock x:Name="VariantNote" Text="" Foreground="{DynamicResource TextMuted}" FontSize="11" TextWrapping="Wrap"/>
+                        </Border>
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+
+                  <!-- Right Column: Stock/Refund + Source -->
+                  <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource Card}">
+                      <StackPanel>
+                        <TextBlock Text="库存与退款" Style="{StaticResource SectionTitle}" Margin="0,0,0,16"/>
+                        <DockPanel Margin="0,0,0,12">
+                          <TextBlock DockPanel.Dock="Right" x:Name="FbaValue" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}"/>
+                          <TextBlock Text="FBA 可售" Foreground="{DynamicResource TextMuted}"/>
+                        </DockPanel>
+                        <DockPanel Margin="0,0,0,4">
+                          <TextBlock DockPanel.Dock="Right" x:Name="AvailableDaysValue" FontWeight="SemiBold"/>
+                          <TextBlock Text="预计可售天数" Foreground="{DynamicResource TextMuted}"/>
+                        </DockPanel>
+                        <Border Style="{StaticResource Divider}" Margin="0,12"/>
+                        <DockPanel Margin="0,0,0,12">
+                          <TextBlock DockPanel.Dock="Right" x:Name="RefundCountValue" FontWeight="SemiBold"/>
+                          <TextBlock Text="退款量" Foreground="{DynamicResource TextMuted}"/>
+                        </DockPanel>
+                        <DockPanel>
+                          <TextBlock DockPanel.Dock="Right" x:Name="RefundRateValue" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}"/>
+                          <TextBlock Text="退款率" Foreground="{DynamicResource TextMuted}"/>
+                        </DockPanel>
+                      </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                      <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                          <Border Style="{StaticResource PillBadge}" Padding="8,3">
+                            <TextBlock Text="领星 · 产品表现" Foreground="{DynamicResource AccentBrush}" FontSize="11" FontWeight="SemiBold"/>
+                          </Border>
+                          <Button Style="{StaticResource HelpIcon}" Content="卡片展示当前所选记录；缺失字段显示为 —，不会补零。"/>
+                        </StackPanel>
+                        <TextBlock x:Name="SourceNameText" Foreground="{DynamicResource TextPrimary}" FontWeight="SemiBold"
+                                   TextWrapping="Wrap" FontSize="13" LineHeight="20" Margin="0,4,0,0"/>
+                        <TextBlock x:Name="SourceScopeText" Foreground="{DynamicResource TextMuted}"
+                                   TextWrapping="Wrap" FontSize="11" LineHeight="18" Margin="0,8,0,0"/>
+                        <Border Style="{StaticResource Divider}" Margin="0,14"/>
+                        <TextBlock x:Name="SourceSavedText" Foreground="{DynamicResource TextMuted}"
+                                   FontSize="11" TextWrapping="Wrap" LineHeight="20"/>
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>

@@ -1,0 +1,22 @@
+          <!-- Page: 运行日志 (LogsView) -->
+          <Border x:Name="LogsPage" Grid.Row="1" Visibility="Collapsed" Style="{StaticResource Card}" Padding="0">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+              </Grid.RowDefinitions>
+              <Border BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="18,12">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" x:Name="ClearLogButton" Style="{StaticResource CompactButton}" Content="清空显示"/>
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="运行输出" Style="{StaticResource SectionTitle}"/>
+                    <Button Style="{StaticResource HelpIcon}" Content="展示本次手动采集或所选定时任务的实时输出与错误信息。"/>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+              <TextBox x:Name="LogBox" Grid.Row="1" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                       VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" BorderThickness="0"
+                       FontFamily="Consolas, Microsoft YaHei UI" FontSize="12"
+                       Background="{DynamicResource LogBg}" Foreground="{DynamicResource LogFg}" Padding="18"/>
+            </Grid>
+          </Border>

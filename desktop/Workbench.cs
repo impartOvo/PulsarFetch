@@ -72,8 +72,10 @@ namespace ProductDiagnosis
 
         private void ApplyCollectPeriod()
         {
-            string key = Get<ComboBox>("CollectPeriodBox").SelectedValue as string;
-            if (key == null) return;
+            // WPF can raise SelectionChanged before SelectedValue has caught up.
+            var selected = Get<ComboBox>("CollectPeriodBox").SelectedItem as KeyValuePair<string, string>?;
+            if (!selected.HasValue) return;
+            string key = selected.Value.Key;
             updatingDates = true;
             try {
                 if (key != "custom") {
@@ -95,7 +97,11 @@ namespace ProductDiagnosis
                     Get<DatePicker>("ToPicker").SelectedDate = to;
                 }
             } finally { updatingDates = false; }
-            SetText("CollectDateNote", key == "custom" ? "使用固定日期；定时任务会保留这个区间。" : (key == "prev7" || key == "prev30" ? "截至昨天，不包含今天。定时任务每次自动更新日期。" : "日期按本机时区计算；定时任务每次自动更新日期。"));
+            Get<ContentControl>("CollectDateHelp").Content = key == "custom"
+                ? "使用固定日期；定时任务会保留这个区间。"
+                : (key == "prev7" || key == "prev30"
+                    ? "截至昨天，不包含今天。定时任务每次自动更新日期。"
+                    : "日期按本机时区计算；定时任务每次自动更新日期。");
             UpdateQueryPreview();
         }
 
@@ -144,7 +150,7 @@ namespace ProductDiagnosis
             SetText("AutoDetailName", row.Name);
             SetText("AutoDetailScope", ReportData.TextAt(task, "type") + " · " + ReportData.ProductFilterLabel(ReportData.TextAt(task, "value")) + "\n" + row.CompactScope);
             SetText("AutoDetailState", row.Enabled == "停用" ? "任务已停用 · 最近" + row.Last : row.Last);
-            Get<TextBlock>("AutoDetailState").Foreground = Color(state == "error" ? "#ED9292" : state == "ok" ? "#70C9A4" : "#63D8E6");
+            Get<TextBlock>("AutoDetailState").Foreground = ThemeManager.Brush(state == "error" ? "DangerBrush" : state == "ok" ? "SuccessBrush" : "AccentBrush");
             DateTimeOffset start, finish;
             string duration = DateTimeOffset.TryParse(ReportData.TextAt(run, "startedAt"), out start) && DateTimeOffset.TryParse(ReportData.TextAt(run, "finishedAt"), out finish) ?
                 (finish - start).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " 秒" : (state == "running" || state == "starting" ? "进行中" : "—");

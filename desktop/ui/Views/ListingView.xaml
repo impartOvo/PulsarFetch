@@ -1,0 +1,82 @@
+          <!-- Page: 上新品 (ListingView) -->
+          <ScrollViewer x:Name="ListingPage" Grid.Row="1" Visibility="Collapsed"
+                        VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="0,0,6,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="360"/>
+              </Grid.ColumnDefinitions>
+
+              <!-- Left: Competitor Listing Collector Form -->
+              <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+                <StackPanel x:Name="ListingForm">
+                  <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                    <TextBlock Text="竞品 Listing 采集" Style="{StaticResource SectionTitle}"/>
+                    <Button Style="{StaticResource HelpIcon}"
+                            Content="粘贴带类目节点的 Amazon Best Sellers 畅销榜链接，自动抓取榜单与详情五点、描述、A+ 摘录。"/>
+                  </StackPanel>
+
+                  <TextBlock Text="Amazon Best Sellers 类目链接" Style="{StaticResource Label}"/>
+                  <TextBox x:Name="ListingUrl" AutomationProperties.Name="Amazon Best Sellers 类目链接"
+                           MaxLength="1000" ToolTip="粘贴带类目节点的 Amazon Best Sellers 榜单链接"/>
+
+                  <Grid Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="16"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="榜单范围" Style="{StaticResource Label}"/>
+                      <ComboBox x:Name="ListingBoardLimit" SelectedIndex="1" AutomationProperties.Name="榜单范围">
+                        <ComboBoxItem Content="Top 50"/>
+                        <ComboBoxItem Content="Top 100"/>
+                      </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                      <StackPanel Orientation="Horizontal" Margin="0,0,0,7">
+                        <TextBlock Text="详情页数量" Foreground="{DynamicResource TextMuted}" FontSize="12"/>
+                        <Button Style="{StaticResource HelpIcon}" Content="可填 0–100；设为 0 时仅采集畅销榜单，不读取商品详情页。"/>
+                      </StackPanel>
+                      <TextBox x:Name="ListingLimit" Text="30" MaxLength="3" AutomationProperties.Name="详情页数量"/>
+                    </StackPanel>
+                  </Grid>
+
+                  <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                    <CheckBox x:Name="ListingVisibleBrowser" Style="{StaticResource ToggleSwitch}" Content="显示 Chrome 窗口"/>
+                    <Button Style="{StaticResource HelpIcon}" Content="开启后使用可见浏览器会话，遇到网站人机验证时便于手动处理。"/>
+                  </StackPanel>
+
+                  <Border Style="{StaticResource Divider}" Margin="0,18,0,16"/>
+                  <StackPanel Orientation="Horizontal">
+                    <Button x:Name="ListingRun" Style="{StaticResource PrimaryButton}" Width="128" Content="采集竞品" Margin="0,0,10,0"/>
+                    <Button x:Name="ListingImport" Content="导入榜单"/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+
+              <!-- Right: Latest Run Status Card -->
+              <Border Grid.Column="2" Style="{StaticResource Card}" VerticalAlignment="Top">
+                <StackPanel>
+                  <TextBlock Text="LATEST RUN" Style="{StaticResource Eyebrow}"/>
+                  <TextBlock Text="最近一次运行" Style="{StaticResource SectionTitle}" Margin="0,0,0,12"/>
+                  <TextBlock x:Name="ListingNotice" Foreground="{DynamicResource AccentBrush}" FontSize="12"
+                             TextWrapping="Wrap" Margin="0,0,0,8"/>
+                  <Border Style="{StaticResource InsetBox}" Margin="0,0,0,16">
+                    <TextBlock x:Name="ListingSummary" Text="暂无运行记录。" Foreground="{DynamicResource TextSecondary}"
+                               FontSize="12" TextWrapping="Wrap" LineHeight="21"/>
+                  </Border>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="10"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="ListingOpen" Style="{StaticResource CompactButton}" Content="打开运行文件夹" IsEnabled="False"/>
+                    <Button x:Name="ListingResume" Grid.Column="2" Style="{StaticResource PrimaryButton}" Height="32" Content="继续采集" IsEnabled="False"/>
+                  </Grid>
+                </StackPanel>
+              </Border>
+            </Grid>
+          </ScrollViewer>

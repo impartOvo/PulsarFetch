@@ -1,0 +1,138 @@
+          <!-- Page: 设置 (SettingsView) -->
+          <ScrollViewer x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed"
+                        VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="0,0,6,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="780"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+              <!-- Theme Selector Card (A: Obsidian default <-> C: Warm Atelier) -->
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                    <TextBlock Text="界面外观与主题" Style="{StaticResource SectionTitle}"/>
+                    <Button Style="{StaticResource HelpIcon}"
+                            Content="切换后立即生效并自动保存到本机设置，不影响采集任务与业务数据。"/>
+                  </StackPanel>
+
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="14"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Option A: Pulsar Obsidian (Default) -->
+                    <RadioButton x:Name="ThemeObsidianRadio" GroupName="AppTheme" Style="{StaticResource ThemeCardRadio}" IsChecked="True">
+                      <StackPanel>
+                        <!-- Mini UI Preview Swatch -->
+                        <Border Height="54" CornerRadius="6" Background="#0C0E12" BorderBrush="#232A38" BorderThickness="1" Margin="0,0,26,12" Padding="8">
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="34"/>
+                              <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Background="#11141A" CornerRadius="4" Margin="0,0,6,0" Padding="4">
+                              <StackPanel>
+                                <Border Height="5" CornerRadius="2" Background="#38BDF8" Margin="0,0,0,4"/>
+                                <Border Height="4" CornerRadius="2" Background="#232A38" Margin="0,0,0,3"/>
+                                <Border Height="4" CornerRadius="2" Background="#232A38"/>
+                              </StackPanel>
+                            </Border>
+                            <Grid Grid.Column="1">
+                              <Grid.RowDefinitions>
+                                <RowDefinition Height="12"/>
+                                <RowDefinition Height="*"/>
+                              </Grid.RowDefinitions>
+                              <Border Background="#151922" CornerRadius="3" Margin="0,0,0,4"/>
+                              <UniformGrid Grid.Row="1" Columns="3">
+                                <Border Background="#151922" BorderBrush="#1F2533" BorderThickness="1" CornerRadius="3" Margin="0,0,4,0"/>
+                                <Border Background="#151922" BorderBrush="#1F2533" BorderThickness="1" CornerRadius="3" Margin="0,0,4,0"/>
+                                <Border Background="#112938" BorderBrush="#23506B" BorderThickness="1" CornerRadius="3"/>
+                              </UniformGrid>
+                            </Grid>
+                          </Grid>
+                        </Border>
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="脉冲曜石" FontSize="14" FontWeight="SemiBold"/>
+                          <Border Background="{DynamicResource AccentSoftBg}" CornerRadius="4" Padding="6,2" Margin="8,0,0,0">
+                            <TextBlock Text="默认深色" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+                          </Border>
+                        </StackPanel>
+                        <TextBlock Text="曜石黑底与脉冲青高亮，专注沉浸" Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,5,0,0"/>
+                      </StackPanel>
+                    </RadioButton>
+
+                    <!-- Option C: Warm Atelier -->
+                    <RadioButton x:Name="ThemeWarmRadio" Grid.Column="2" GroupName="AppTheme" Style="{StaticResource ThemeCardRadio}">
+                      <StackPanel>
+                        <!-- Mini UI Preview Swatch -->
+                        <Border Height="54" CornerRadius="6" Background="#F6F4EE" BorderBrush="#DDD7CA" BorderThickness="1" Margin="0,0,26,12" Padding="8">
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="34"/>
+                              <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Background="#ECE8DF" CornerRadius="4" Margin="0,0,6,0" Padding="4">
+                              <StackPanel>
+                                <Border Height="5" CornerRadius="2" Background="#266D63" Margin="0,0,0,4"/>
+                                <Border Height="4" CornerRadius="2" Background="#D5CEC0" Margin="0,0,0,3"/>
+                                <Border Height="4" CornerRadius="2" Background="#D5CEC0"/>
+                              </StackPanel>
+                            </Border>
+                            <Grid Grid.Column="1">
+                              <Grid.RowDefinitions>
+                                <RowDefinition Height="12"/>
+                                <RowDefinition Height="*"/>
+                              </Grid.RowDefinitions>
+                              <Border Background="#FFFEFA" BorderBrush="#E4DFD4" BorderThickness="1" CornerRadius="3" Margin="0,0,0,4"/>
+                              <UniformGrid Grid.Row="1" Columns="3">
+                                <Border Background="#FFFEFA" BorderBrush="#E4DFD4" BorderThickness="1" CornerRadius="3" Margin="0,0,4,0"/>
+                                <Border Background="#FFFEFA" BorderBrush="#E4DFD4" BorderThickness="1" CornerRadius="3" Margin="0,0,4,0"/>
+                                <Border Background="#E5F2EE" BorderBrush="#B6D9CF" BorderThickness="1" CornerRadius="3"/>
+                              </UniformGrid>
+                            </Grid>
+                          </Grid>
+                        </Border>
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="暖沙纸墨" FontSize="14" FontWeight="SemiBold"/>
+                          <Border Background="{DynamicResource InsetBg}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="8,0,0,0">
+                            <TextBlock Text="暖调浅色" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
+                          </Border>
+                        </StackPanel>
+                        <TextBlock Text="暖米亚麻与松石绿点缀，低蓝光护眼" Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,5,0,0"/>
+                      </StackPanel>
+                    </RadioButton>
+                  </Grid>
+                </StackPanel>
+              </Border>
+
+              <!-- Window & Tray Card -->
+              <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                <DockPanel>
+                  <CheckBox DockPanel.Dock="Right" x:Name="CloseToTrayBox" Style="{StaticResource ToggleSwitch}" Content=""/>
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="关闭窗口后在托盘后台运行" FontSize="14" FontWeight="SemiBold"/>
+                    <Button Style="{StaticResource HelpIcon}"
+                            Content="开启后，点击窗口关闭按钮会隐藏到系统托盘，当前采集继续运行。双击托盘图标恢复窗口，右键可打开设置或退出软件。&#10;关闭此选项后，关闭窗口会退出软件；采集进行中仍需等待完成。此开关只管理软件窗口，系统定时采集与监控由各自的总开关控制。"/>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+
+              <!-- Collection Metric Scope Card -->
+              <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                <DockPanel>
+                  <CheckBox DockPanel.Dock="Right" x:Name="ReturnsByOrderDateBox" Style="{StaticResource ToggleSwitch}" Content=""/>
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="按照下单时间统计退货退款" FontSize="14" FontWeight="SemiBold"/>
+                    <Button Style="{StaticResource HelpIcon}"
+                            Content="勾选后，统计所选日期下单的商品截至采集时已发生的退货和退款。不勾选则按退货、退款各自发生的时间统计。自动保存，仅影响之后的采集。"/>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+
+              <TextBlock x:Name="SettingsNotice" Foreground="{DynamicResource AccentBrush}" FontSize="12" TextWrapping="Wrap" Margin="2,12,0,0"/>
+              </StackPanel>
+            </Grid>
+          </ScrollViewer>

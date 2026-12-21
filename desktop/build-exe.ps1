@@ -61,8 +61,30 @@ try {
     foreach ($bytes in $pngs) { $writer.Write([byte[]]$bytes) }
 } finally { $writer.Dispose(); $stream.Dispose() }
 
+$uiRoot = Join-Path $PSScriptRoot 'ui'
+$shellPath = Join-Path $uiRoot 'Shell.xaml'
+if (Test-Path -LiteralPath $shellPath) {
+    $shellXaml = [System.IO.File]::ReadAllText($shellPath, [System.Text.UTF8Encoding]::new($false))
+    $viewsDir = Join-Path $uiRoot 'Views'
+    $composed = [regex]::Replace($shellXaml, '<!--\s*@VIEW:([A-Za-z0-9_]+)\s*-->', {
+        param($match)
+        $viewName = $match.Groups[1].Value
+        $viewPath = Join-Path $viewsDir ($viewName + '.xaml')
+        if (-not (Test-Path -LiteralPath $viewPath)) { throw ('缺少视图文件：' + $viewPath) }
+        return [System.IO.File]::ReadAllText($viewPath, [System.Text.UTF8Encoding]::new($false)).TrimEnd()
+    })
+    [System.IO.File]::WriteAllText((Join-Path $appRoot 'launcher.xaml'), $composed, [System.Text.UTF8Encoding]::new($false))
+}
+
+$obsidianTheme = Join-Path $uiRoot 'Themes\Obsidian.xaml'
+$warmTheme = Join-Path $uiRoot 'Themes\WarmAtelier.xaml'
+$controlStyles = Join-Path $uiRoot 'Styles\Controls.xaml'
+foreach ($asset in @($obsidianTheme, $warmTheme, $controlStyles)) {
+    if (-not (Test-Path -LiteralPath $asset)) { throw ('缺少界面资源：' + $asset) }
+}
+
 $references = @('System.dll','System.Core.dll','System.Drawing.dll','System.Windows.Forms.dll','System.Web.Extensions.dll','System.Xaml.dll','WPF\PresentationFramework.dll','WPF\PresentationCore.dll','WPF\WindowsBase.dll')
-$arguments = @('/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001',('/out:'+(Join-Path $appRoot 'PulsarFetch.exe')),('/win32manifest:'+(Join-Path $PSScriptRoot 'app.manifest')),('/win32icon:'+$iconPath),('/resource:'+(Join-Path $appRoot 'launcher.xaml')+',ProductDiagnosis.launcher.xaml'),('/resource:'+$iconPath+',ProductDiagnosis.app.ico'),('/resource:'+(Join-Path $appRoot 'countries.json')+',ProductDiagnosis.countries.json'))
+$arguments = @('/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001',('/out:'+(Join-Path $appRoot 'PulsarFetch.exe')),('/win32manifest:'+(Join-Path $PSScriptRoot 'app.manifest')),('/win32icon:'+$iconPath),('/resource:'+(Join-Path $appRoot 'launcher.xaml')+',ProductDiagnosis.launcher.xaml'),('/resource:'+$obsidianTheme+',ProductDiagnosis.theme.obsidian.xaml'),('/resource:'+$warmTheme+',ProductDiagnosis.theme.warm-atelier.xaml'),('/resource:'+$controlStyles+',ProductDiagnosis.styles.controls.xaml'),('/resource:'+$iconPath+',ProductDiagnosis.app.ico'),('/resource:'+(Join-Path $appRoot 'countries.json')+',ProductDiagnosis.countries.json'))
 foreach ($reference in $references) { $path=Join-Path $framework $reference; if(-not (Test-Path -LiteralPath $path)){throw ('缺少程序集：'+$path)}; $arguments += '/reference:'+$path }
 $arguments += @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.cs' -File | ForEach-Object {$_.FullName})
 & $compiler @arguments

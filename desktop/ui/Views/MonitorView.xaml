@@ -1,0 +1,143 @@
+          <!-- Page: 监控与提醒 (MonitorView) -->
+          <ScrollViewer x:Name="MonitorPage" Grid.Row="1" Visibility="Collapsed"
+                        VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="0,0,6,0">
+              <!-- Monitoring Schedule Card -->
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <DockPanel>
+                    <CheckBox DockPanel.Dock="Right" x:Name="MonitorEnabledBox" Style="{StaticResource ToggleSwitch}" Content="启用后台监控"/>
+                    <StackPanel>
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="监控运行设置" Style="{StaticResource SectionTitle}"/>
+                        <Button Style="{StaticResource HelpIcon}"
+                                Content="关窗后仍按系统计划静默检查。电脑需开机、已登录且未休眠，提醒显示在系统通知与下方提醒中心。"/>
+                      </StackPanel>
+                      <TextBlock x:Name="MonitorStatusText" Text="监控尚未启用" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,5,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                  </DockPanel>
+
+                  <UniformGrid Columns="3" Margin="0,16,0,0">
+                    <StackPanel Margin="0,0,12,12">
+                      <TextBlock Text="库存检查间隔（分钟）" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="InventoryIntervalBox" Text="30"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,12">
+                      <TextBlock Text="站内信检查间隔（分钟）" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="MailIntervalBox" Text="5"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,0,12">
+                      <TextBlock Text="站内信重复提醒（分钟）" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="MailRepeatBox" Text="120"/>
+                    </StackPanel>
+                  </UniformGrid>
+
+                  <StackPanel Orientation="Horizontal" Margin="0,2,0,16">
+                    <CheckBox x:Name="MailEnabledBox" Style="{StaticResource ToggleSwitch}" Content="监控领星售后邮件 → 站内信（待回复 / 超时）"/>
+                    <Button Style="{StaticResource HelpIcon}"
+                            Content="站内信复用软件保存的领星网页登录态。按店铺提示待回复与超时数量，回复后更新状态。电脑需开机、联网并保持唤醒。"/>
+                  </StackPanel>
+
+                  <StackPanel Orientation="Horizontal">
+                    <Button x:Name="MonitorSaveButton" Content="保存监控设置" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
+                    <Button x:Name="MonitorCheckButton" Style="{StaticResource CompactButton}" Height="36" Content="立即检查" Margin="0,0,8,0"/>
+                    <Button x:Name="MonitorRefreshButton" Style="{StaticResource CompactButton}" Height="36" Content="刷新提醒"/>
+                  </StackPanel>
+                  <TextBlock x:Name="MonitorNotice" Foreground="{DynamicResource AccentBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                </StackPanel>
+              </Border>
+
+              <!-- FBA Inventory Rules Card -->
+              <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                <StackPanel>
+                  <DockPanel Margin="0,0,0,12">
+                    <Button DockPanel.Dock="Right" x:Name="RuleNewButton" Style="{StaticResource CompactButton}" Content="＋ 新建规则"/>
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="FBA 可售库存规则" Style="{StaticResource SectionTitle}"/>
+                      <Button Style="{StaticResource HelpIcon}"
+                              Content="仅比较 FBA 可售库存，等于阈值时不报警；读取失败和缺失值会显示异常。"/>
+                    </StackPanel>
+                  </DockPanel>
+
+                  <Border BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="7" Margin="0,0,0,14">
+                    <DataGrid x:Name="InventoryRulesGrid" Height="148">
+                      <DataGrid.Columns>
+                        <DataGridTextColumn Header="规则" Binding="{Binding Name}" Width="160"/>
+                        <DataGridTextColumn Header="商品 / 范围" Binding="{Binding Scope}" Width="*"/>
+                        <DataGridTextColumn Header="阈值（小于时提醒）" Binding="{Binding Threshold}" Width="140"/>
+                        <DataGridTextColumn Header="状态" Binding="{Binding Enabled}" Width="74"/>
+                      </DataGrid.Columns>
+                    </DataGrid>
+                  </Border>
+
+                  <Border Style="{StaticResource InsetBox}" Padding="16,14">
+                    <StackPanel>
+                      <UniformGrid Columns="3">
+                        <StackPanel Margin="0,0,12,12">
+                          <TextBlock Text="规则名称" Style="{StaticResource Label}"/>
+                          <TextBox x:Name="RuleNameBox"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,12">
+                          <TextBlock Text="商品类型" Style="{StaticResource Label}"/>
+                          <ComboBox x:Name="RuleTypeBox"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,12">
+                          <TextBlock Text="商品标识／品名" Style="{StaticResource Label}"/>
+                          <TextBox x:Name="RuleValueBox"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,12">
+                          <TextBlock Text="国家" Style="{StaticResource Label}"/>
+                          <ComboBox x:Name="RuleCountryBox" IsEditable="True"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,12">
+                          <TextBlock Text="店铺（可留空）" Style="{StaticResource Label}"/>
+                          <ComboBox x:Name="RuleShopBox" IsEditable="True"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,12">
+                          <TextBlock Text="FBA 可售阈值" Style="{StaticResource Label}"/>
+                          <TextBox x:Name="RuleThresholdBox" Text="10"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,12,0">
+                          <TextBlock Text="库存重复提醒（分钟）" Style="{StaticResource Label}"/>
+                          <TextBox x:Name="RuleCooldownBox" Text="120"/>
+                        </StackPanel>
+                      </UniformGrid>
+
+                      <DockPanel Margin="0,14,0,0">
+                        <CheckBox DockPanel.Dock="Right" x:Name="RuleEnabledBox" Style="{StaticResource ToggleSwitch}" Content="启用此规则" IsChecked="True"/>
+                        <StackPanel Orientation="Horizontal">
+                          <Button x:Name="RuleSaveButton" Content="保存规则" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
+                          <Button x:Name="RuleDeleteButton" Style="{StaticResource DangerGhostButton}" Height="36" Content="删除选中规则"/>
+                        </StackPanel>
+                      </DockPanel>
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+              </Border>
+
+              <!-- Reminder Center Card -->
+              <Border Style="{StaticResource Card}" Padding="0" Margin="0,14,0,0">
+                <StackPanel>
+                  <Border BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="18,12">
+                    <DockPanel>
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button x:Name="ReminderReadButton" Style="{StaticResource CompactButton}" Content="标为已读" Margin="0,0,6,0"/>
+                        <Button x:Name="ReminderSnoozeButton" Style="{StaticResource CompactButton}" Content="一小时后提醒" Margin="0,0,6,0"/>
+                        <Button x:Name="ReminderOpenButton" Style="{StaticResource CompactButton}" Content="打开领星页面"/>
+                      </StackPanel>
+                      <TextBlock Text="提醒中心" Style="{StaticResource SectionTitle}"/>
+                    </DockPanel>
+                  </Border>
+                  <DataGrid x:Name="ReminderGrid" Height="230">
+                    <DataGrid.Columns>
+                      <DataGridTextColumn Header="类别" Binding="{Binding Kind}" Width="76"/>
+                      <DataGridTextColumn Header="提醒" Binding="{Binding Title}" Width="210"/>
+                      <DataGridTextColumn Header="说明" Binding="{Binding Message}" Width="*"/>
+                      <DataGridTextColumn Header="状态" Binding="{Binding State}" Width="78"/>
+                      <DataGridTextColumn Header="更新时间" Binding="{Binding Updated}" Width="136"/>
+                    </DataGrid.Columns>
+                  </DataGrid>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>

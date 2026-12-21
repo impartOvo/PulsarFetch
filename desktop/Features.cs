@@ -236,6 +236,9 @@ namespace ProductDiagnosis
             var events = ReportData.Items(ReportData.Value(state, "events")).Select(e => new ReminderRow(e)).ToList();
             Get<DataGrid>("ReminderGrid").ItemsSource = events;
             Get<DataGrid>("ReminderGrid").SelectedItem = events.FirstOrDefault(e => reminder != null && ReportData.TextAt(e.Raw, "id") == ReportData.TextAt(reminder.Raw, "id"));
+            int unreadCount = events.Count(e => e.State == "待查看");
+            var badge = Window.FindName("MonitorUnreadBadge") as UIElement;
+            if (badge != null) { badge.Visibility = unreadCount > 0 ? Visibility.Visible : Visibility.Collapsed; SetText("MonitorUnreadCount", unreadCount > 99 ? "99+" : unreadCount.ToString(CultureInfo.InvariantCulture)); }
             string errors = string.Join("；", ReportData.Items(ReportData.Value(state, "errors")).Select(e => ReportData.TextAt(e, "message")));
             SetText("MonitorStatusText", (ReportData.Value(config, "enabled") is bool && (bool)ReportData.Value(config, "enabled") ? "后台监控已启用" : "后台监控已暂停") + " · 库存检查 " + AutomationTime(ReportData.TextAt(state, "lastCheck", "inventory")) + " · 站内信检查 " + AutomationTime(ReportData.TextAt(state, "lastCheck", "mail")) + (errors.Length > 0 ? "\n" + errors : ""));
         }

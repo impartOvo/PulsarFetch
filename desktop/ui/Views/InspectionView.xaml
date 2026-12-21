@@ -1,0 +1,182 @@
+          <!-- Page: 店铺巡检 (InspectionView) -->
+          <ScrollViewer x:Name="InspectionPage" Grid.Row="1" Visibility="Collapsed"
+                        VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="0,0,6,0">
+              <!-- Scope & Preset Card -->
+              <Border Style="{StaticResource Card}">
+                <StackPanel x:Name="InspectForm">
+                  <DockPanel Margin="0,0,0,14">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="巡检范围" Style="{StaticResource SectionTitle}"/>
+                      <Button Style="{StaticResource HelpIcon}"
+                              Content="按站点时区取完整本期，自动计算紧邻的等长对照期。可将常用范围保存为预设，并配置整轮定时。"/>
+                    </StackPanel>
+                  </DockPanel>
+
+                  <!-- Preset Inset Strip -->
+                  <Border Style="{StaticResource InsetBox}" Margin="0,0,0,16">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <StackPanel>
+                        <TextBlock Text="已保存预设" Style="{StaticResource Label}"/>
+                        <ComboBox x:Name="InspectPreset" DisplayMemberPath="Display" MinHeight="34"/>
+                      </StackPanel>
+                      <StackPanel Grid.Column="2">
+                        <TextBlock Text="预设名称" Style="{StaticResource Label}"/>
+                        <TextBox x:Name="InspectPresetName" MaxLength="80" MinHeight="34"/>
+                      </StackPanel>
+                      <Button x:Name="InspectSave" Grid.Column="3" Style="{StaticResource CompactButton}" Height="34"
+                              Content="保存预设" VerticalAlignment="Bottom" Margin="10,0,0,0"/>
+                    </Grid>
+                  </Border>
+
+                  <!-- Scope Parameters Grid -->
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="16"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto"/><RowDefinition Height="14"/>
+                      <RowDefinition Height="Auto"/><RowDefinition Height="14"/>
+                      <RowDefinition Height="Auto"/><RowDefinition Height="14"/>
+                      <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel>
+                      <TextBlock Text="站点" Style="{StaticResource Label}"/>
+                      <ComboBox x:Name="InspectCountry" IsEditable="True"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Text="完整店铺名" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="InspectShop" MaxLength="120"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="2">
+                      <TextBlock Text="商品标识类型" Style="{StaticResource Label}"/>
+                      <ComboBox x:Name="InspectType">
+                        <ComboBoxItem Tag="ASIN" Content="ASIN"/>
+                        <ComboBoxItem Tag="父ASIN" Content="父 ASIN"/>
+                        <ComboBoxItem Tag="MSKU" Content="MSKU"/>
+                      </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Grid.Column="2">
+                      <StackPanel Orientation="Horizontal" Margin="0,0,0,7">
+                        <TextBlock Text="商品标识" Foreground="{DynamicResource TextMuted}" FontSize="12"/>
+                        <Button Style="{StaticResource HelpIcon}" Content="留空查询该店铺全部商品；广告活动仍按整店统计。"/>
+                      </StackPanel>
+                      <TextBox x:Name="InspectProduct" MaxLength="160"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="4">
+                      <StackPanel Orientation="Horizontal" Margin="0,0,0,7">
+                        <TextBlock Text="本期范围" Foreground="{DynamicResource TextMuted}" FontSize="12"/>
+                        <Button Style="{StaticResource HelpIcon}" Content="对照期会自动取紧邻此前的等长自然日区间。"/>
+                      </StackPanel>
+                      <ComboBox x:Name="InspectPeriod">
+                        <ComboBoxItem Tag="prev7" Content="前 7 天"/>
+                        <ComboBoxItem Tag="prev30" Content="前 30 天"/>
+                        <ComboBoxItem Tag="custom" Content="固定日期"/>
+                      </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Row="4" Grid.Column="2">
+                      <TextBlock Text="销售与流量采集通道" Style="{StaticResource Label}"/>
+                      <ComboBox x:Name="InspectSource">
+                        <ComboBoxItem Tag="mcp" Content="MCP 直接采集"/>
+                        <ComboBoxItem Tag="browser" Content="浏览器采集"/>
+                      </ComboBox>
+                    </StackPanel>
+
+                    <Grid x:Name="InspectDates" Grid.Row="6" Grid.ColumnSpan="3" Visibility="Collapsed">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                      </Grid.ColumnDefinitions>
+                      <StackPanel>
+                        <TextBlock Text="开始日期" Style="{StaticResource Label}"/>
+                        <DatePicker x:Name="InspectFrom"/>
+                      </StackPanel>
+                      <StackPanel Grid.Column="2">
+                        <TextBlock Text="结束日期" Style="{StaticResource Label}"/>
+                        <DatePicker x:Name="InspectTo"/>
+                      </StackPanel>
+                    </Grid>
+                  </Grid>
+
+                  <!-- Optional Branches & Run Trigger -->
+                  <Border Style="{StaticResource Divider}" Margin="0,16"/>
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" x:Name="InspectRun" Style="{StaticResource PrimaryButton}" Width="128" Content="运行巡检"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                      <CheckBox x:Name="InspectAds" Style="{StaticResource ToggleSwitch}" Content="广告活动（MCP）" Margin="0,0,22,0"/>
+                      <CheckBox x:Name="InspectStock" Style="{StaticResource ToggleSwitch}" Content="FBA 库存（MCP）"/>
+                    </StackPanel>
+                  </DockPanel>
+
+                  <!-- Schedule Expander -->
+                  <Expander Header="整轮定时" Margin="0,16,0,0">
+                    <StackPanel>
+                      <WrapPanel Margin="0,0,0,8">
+                        <CheckBox x:Name="InspectDay1" Style="{StaticResource DayChip}" Content="周一"/>
+                        <CheckBox x:Name="InspectDay2" Style="{StaticResource DayChip}" Content="周二"/>
+                        <CheckBox x:Name="InspectDay3" Style="{StaticResource DayChip}" Content="周三"/>
+                        <CheckBox x:Name="InspectDay4" Style="{StaticResource DayChip}" Content="周四"/>
+                        <CheckBox x:Name="InspectDay5" Style="{StaticResource DayChip}" Content="周五"/>
+                        <CheckBox x:Name="InspectDay6" Style="{StaticResource DayChip}" Content="周六"/>
+                        <CheckBox x:Name="InspectDay0" Style="{StaticResource DayChip}" Content="周日"/>
+                      </WrapPanel>
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="本机时间" Foreground="{DynamicResource TextMuted}" Margin="0,0,8,0"/>
+                        <TextBox x:Name="InspectScheduleTime" Text="09:00" Width="82" MinHeight="32" MaxLength="5" Margin="0,0,10,0"/>
+                        <Button x:Name="InspectScheduleSave" Style="{StaticResource CompactButton}" Content="保存整轮计划" IsEnabled="False" Margin="0,0,8,0"/>
+                        <Button x:Name="InspectScheduleRemove" Style="{StaticResource DangerGhostButton}" Content="移除计划" IsEnabled="False"/>
+                      </StackPanel>
+                      <TextBlock x:Name="InspectScheduleNotice" Text="选择已保存的巡检预设。" Foreground="{DynamicResource TextMuted}"
+                                 FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                    </StackPanel>
+                  </Expander>
+                </StackPanel>
+              </Border>
+
+              <TextBlock x:Name="InspectNotice" TextWrapping="Wrap" Foreground="{DynamicResource AccentBrush}" FontSize="12" Margin="2,10,0,0"/>
+
+              <!-- Run History & Branches Card -->
+              <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                <StackPanel>
+                  <DockPanel Margin="0,0,0,12">
+                    <TextBlock Text="运行记录" Style="{StaticResource SectionTitle}" Margin="0,0,14,0"/>
+                    <ComboBox x:Name="InspectHistory" DisplayMemberPath="Display" MinHeight="34"/>
+                  </DockPanel>
+                  <TextBlock x:Name="InspectEmpty" Text="暂无巡检记录。" Foreground="{DynamicResource TextMuted}" FontSize="12"/>
+                  <StackPanel x:Name="InspectRunDetails" Visibility="Collapsed">
+                    <Border BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="7">
+                      <DataGrid x:Name="InspectStages" Height="178">
+                        <DataGrid.Columns>
+                          <DataGridTextColumn Header="步骤" Binding="{Binding Name}" Width="120"/>
+                          <DataGridTextColumn Header="状态" Binding="{Binding Status}" Width="82"/>
+                          <DataGridTextColumn Header="详情" Binding="{Binding Note}" Width="*"/>
+                        </DataGrid.Columns>
+                      </DataGrid>
+                    </Border>
+                    <WrapPanel Margin="0,12,0,0">
+                      <ComboBox x:Name="InspectRetryStep" DisplayMemberPath="Display" MinWidth="156" MinHeight="32" Margin="0,0,8,6"/>
+                      <Button x:Name="InspectRetry" Style="{StaticResource CompactButton}" Content="重跑分支" IsEnabled="False" Margin="0,0,8,6"/>
+                      <Button x:Name="InspectCopy" Style="{StaticResource CompactButton}" Content="复制摘要" IsEnabled="False" Margin="0,0,8,6"/>
+                      <Button x:Name="InspectHandoff" Style="{StaticResource PrimaryButton}" Height="32" Padding="12,0" Content="复制异常交接" Visibility="Collapsed" Margin="0,0,8,6"/>
+                      <Button x:Name="InspectOpen" Style="{StaticResource CompactButton}" Content="打开运行文件夹" IsEnabled="False" Margin="0,0,0,6"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="InspectHandoffNotice" Foreground="{DynamicResource WarningBrush}" FontSize="12" Margin="0,4,0,8"/>
+                    <TextBox x:Name="InspectSummary" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                             VerticalContentAlignment="Top" MinHeight="104" MaxHeight="280" Background="{DynamicResource InsetBg}"/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>

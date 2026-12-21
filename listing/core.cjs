@@ -51,9 +51,21 @@ async function execute(request, root) {
     if (!readRun(root, request.id)) throw new Error('未找到这次新品采集结果。');
     return { folder: path.join(runsRoot(root), request.id) };
   }
-  if (request.action !== 'run' || request.step !== step) throw new Error('无效的新品工作流操作。');
+  if (!['run', 'resume'].includes(request.action) || request.step !== step) throw new Error('无效的新品工作流操作。');
   const args = ['--out', runsRoot(root)];
-  if (request.boardFile) {
+  let resume;
+  if (request.action === 'resume') {
+    const previous = readRun(root, request.id);
+    if (!(previous?.canResume ?? (previous?.status === 'blocked'))) throw new Error('这次采集没有可继续的任务。');
+    if (Date.parse(previous.retryAt) > Date.now()) {
+      throw new Error('亚马逊限流，稍后继续。可恢复时间：' + new Date(previous.retryAt).toLocaleString('zh-CN'));
+    }
+    resume = { run: previous, folder: path.join(runsRoot(root), previous.id) };
+    args.push('--authorized-online', '--marketplace', previous.marketplace, '--department', previous.department,
+      '--node', String(previous.node), '--pages', (previous.requestedPages ?? [1, 2]).join(','),
+      '--pdp-limit', String(previous.pdpLimit ?? previous.phases.pdp.requested));
+    if (request.visibleBrowser === true || previous.blockKind === 'verification') args.push('--visible-browser');
+  } else if (request.boardFile) {
     if (typeof request.boardFile !== 'string' || !path.isAbsolute(request.boardFile) || path.extname(request.boardFile).toLowerCase() !== '.json') {
       throw new Error('请选择本机的 board.json 榜单文件。');
     }
@@ -61,10 +73,14 @@ async function execute(request, root) {
   } else {
     const selection = scope(request.url);
     const limit = String(request.limit ?? 30);
+    const boardLimit = String(request.boardLimit ?? 100);
     if (!/^(?:100|[1-9]?\d)$/.test(limit)) throw new Error('详情页数量须为 0 到 100 的整数。');
+    if (!['50', '100'].includes(boardLimit)) throw new Error('榜单范围须为 Top 50 或 Top 100。');
+    if (Number(limit) > Number(boardLimit)) throw new Error('详情页数量不能超过榜单范围。');
     if (request.authorizedOnline !== true) throw new Error('请从新品栏目启动在线采集。');
     args.push('--authorized-online', '--marketplace', selection.marketplace, '--department',
-      selection.department, '--node', selection.node, '--pdp-limit', limit);
+      selection.department, '--node', selection.node, '--pages', boardLimit === '50' ? '1' : '1,2', '--pdp-limit', limit);
+    if (request.visibleBrowser === true) args.push('--visible-browser');
   }
 
   let launched;
@@ -72,9 +88,9 @@ async function execute(request, root) {
     if (launched) fs.appendFileSync(path.join(launched.folder, 'run.log'), new Date().toISOString() + ' ' + message + '\n');
   };
   try {
-    const result = await collect(args, { log, onStart: state => {
+    const result = await collect(args, { log, resume, onStart: state => {
       launched = state;
-      log('开始竞品采集');
+      log(resume ? '继续采集，来源 ' + resume.run.id : '开始竞品采集');
     } });
     return { ...result.run, step, id: path.basename(result.folder) };
   } catch (error) {

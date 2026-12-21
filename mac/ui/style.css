@@ -8,3 +8,67 @@ body{grid-template-columns:192px minmax(0,1fr);line-height:1.6}.sidebar{padding-
 
 #collect{display:flex;flex-direction:column;overflow:hidden}#collect>.two-column{flex:1;min-height:0;overflow:auto}.collect-toolbar{flex-shrink:0;display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);background:var(--bg);padding:14px 0 0;margin-top:10px}.collect-toolbar .hint{margin-left:auto}
 textarea{font:inherit;color:var(--text,#e8ebed);background:#1a1d21;border:1px solid #363b42;border-radius:7px;padding:10px;resize:vertical;width:100%;box-sizing:border-box}textarea:focus{outline:1px solid #63d8e6}.feature-toolbar .auto-actions{align-items:end;flex-wrap:wrap}.feature-toolbar label{min-width:160px}.feature-toolbar label input,.feature-toolbar label select{margin-top:7px}#n-status,#n-events td{white-space:pre-line}#n-events td:nth-child(2){min-width:260px;max-width:500px}#n-events td:last-child{min-width:200px}#n-events td button,#history-list td button{margin:3px}#n-events td:first-child,#n-events td:nth-child(3){white-space:nowrap}#data-list td{font-variant-numeric:tabular-nums}#r-form{margin-top:20px}#scope-load{margin-top:12px}
+
+.help-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#m-form .help-field {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+  font-size: 12px;
+}
+
+.help-tip {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font: 12px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+  vertical-align: middle;
+  flex: none;
+  cursor: help;
+  anchor-name: --help-trigger;
+  anchor-scope: --help-trigger;
+}
+
+.help-tip:hover,
+.help-tip:focus-visible {
+  color: #e9ebef;
+  background: #282c31;
+}
+
+.help-tip:is(:hover, :focus-visible)::after {
+  content: attr(aria-label);
+  position: fixed;
+  position-anchor: --help-trigger;
+  top: calc(anchor(bottom) + 6px);
+  left: clamp(12px, anchor(left), calc(100vw - 332px));
+  position-try-fallbacks: --help-above;
+  z-index: 10;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 24px));
+  padding: 8px 10px;
+  border: 1px solid #42484f;
+  border-radius: 5px;
+  background: #282c31;
+  color: #e9ebef;
+  font: 400 12px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  text-align: start;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+@position-try --help-above {
+  top: auto;
+  bottom: calc(anchor(top) + 6px);
+}

@@ -19,7 +19,7 @@ function collectPeriod() {
   const monday = shifted(today, -((today.getDay() + 6) % 7)), month = new Date(today.getFullYear(), today.getMonth(), 1);
   const ranges = { today: [today, today], yesterday: [shifted(today, -1), shifted(today, -1)], recent7: [shifted(today, -6), today], prev7: [shifted(today, -7), shifted(today, -1)], recent30: [shifted(today, -29), today], prev30: [shifted(today, -30), shifted(today, -1)], thisWeek: [monday, today], lastWeek: [shifted(monday, -7), shifted(monday, -1)], thisMonth: [month, today], lastMonth: [new Date(today.getFullYear(), today.getMonth() - 1, 1), shifted(month, -1)] };
   if (ranges[period]) [$('from').value, $('to').value] = ranges[period].map(iso);
-  set('collect-date-note', period === 'custom' ? '使用固定日期；定时任务会保留这个区间。' : `${['prev7', 'prev30'].includes(period) ? '截至昨天，不包含今天。' : '按本机时区计算。'}定时任务每次自动更新日期。`);
+  $('collect-date-help').setAttribute('aria-label', period === 'custom' ? '使用固定日期；定时任务会保留这个区间。' : `${['prev7', 'prev30'].includes(period) ? '截至昨天，不包含今天。' : '按本机时区计算。'}定时任务每次自动更新日期。`);
   queryPreview();
 }
 function resultTab(tab) {

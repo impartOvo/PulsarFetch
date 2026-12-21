@@ -19,7 +19,7 @@ const asinOf = url => String(url ?? '').match(/\/(?:dp|gp\/product)\/([A-Z0-9]{1
 const unique = values => [...new Set(values)];
 
 function config(argv, board) {
-  const flags = new Set(['authorized-online', 'keep-html']);
+  const flags = new Set(['authorized-online', 'keep-html', 'visible-browser']);
   const args = Object.create(null);
   const options = new Set(['marketplace', 'department', 'node', 'pages', 'pdp-limit', 'images', 'step', 'rounds',
     'out', 'dump', 'board-input', 'pdp-fixtures', 'screening', ...flags]);
@@ -50,12 +50,12 @@ function config(argv, board) {
     (board.department && board.department !== department))) {
     throw new Error('导入榜单的站点或类目节点与运行参数不一致');
   }
-  const pageArg = args.pages ?? '1,2';
+  const pageArg = args.pages ?? (Array.isArray(board?.requestedPages) ? board.requestedPages.join(',') : '1,2');
   if (!/^(1|2)(,(1|2))?$/.test(pageArg)) throw new Error('--pages 支持 1、2 或 1,2');
   if (args.dump && !ASIN.test(args.dump)) throw new Error('--dump 必须使用有效 ASIN');
   return {
     args, marketplace, department, node, host: markets[marketplace][0], locale: markets[marketplace][1],
-    pages: unique(pageArg.split(',').map(Number)).sort(),
+    pages: unique(pageArg.split(',').map(Number)).sort(), visible: Boolean(args['visible-browser']),
     pdpLimit: integer('pdp-limit', args['board-input'] && !args['pdp-fixtures'] ? 0 : 30, 0, 100),
     imageCount: integer('images', 0, 0, 10), stepPx: integer('step', 700, 100, 900),
     maxRounds: integer('rounds', 40, 1, 100), outRoot: path.resolve(args.out ?? path.join(__dirname, 'out-top100'))
@@ -162,9 +162,13 @@ function responseState(status, html = '', headers = {}) {
   const challengePath = /\/(?:errors\/)?validateCaptcha\b/i;
   const challenge = /<form\b[^>]*\saction\s*=\s*["'][^"']*\/(?:errors\/)?validateCaptcha\b|<input\b[^>]*\bid\s*=\s*["']captchacharacters["']|<title[^>]*>\s*(?:Amazon\s+)?(?:Robot Check|CAPTCHA|Sind Sie ein Mensch)\b/i;
   const h = Object.fromEntries(Object.entries(headers ?? {}).map(([key, value]) => [key.toLowerCase(), value]));
-  if ([401, 403, 429].includes(status) || h['retry-after'] !== undefined || challenge.test(html) || challengePath.test(h.location ?? '')) {
-    return { status: 'blocked', reason: '页面要求验证、授权或稍后再试' };
+  if (status === 429 || h['retry-after'] !== undefined) {
+    return { status: 'blocked', blockKind: 'rate-limit', retryAfter: h['retry-after'] ?? null, reason: '亚马逊要求降低请求频率或稍后再试' };
   }
+  if (challenge.test(html) || challengePath.test(h.location ?? '')) {
+    return { status: 'blocked', blockKind: 'verification', reason: '亚马逊要求验证' };
+  }
+  if ([401, 403].includes(status)) return { status: 'blocked', blockKind: 'access', reason: '亚马逊拒绝访问' };
   if (!Number.isInteger(status) || status < 200 || status >= 300) {
     return { status: 'unreadable', reason: 'HTTP ' + (status ?? '请求失败') };
   }
@@ -234,7 +238,8 @@ function parsePdp(html, asin, { locale = 'de-DE', httpStatus = 200, headers, fin
     aplus: { present: false, state: 'not-observed', excerpt: null }, bulletsPresent: false, bulletsSource: null, warnings: []
   };
   const state = responseState(httpStatus, html, headers);
-  if (state.status !== 'ok') return { ...out, status: state.status, warnings: [state.reason] };
+  if (state.status !== 'ok') return { ...out, status: state.status, blockKind: state.blockKind,
+    retryAfter: state.retryAfter, warnings: [state.reason] };
   const clean = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>|<!--[\s\S]*?-->/gi, '');
   out.title = plain(byId(clean, 'productTitle')[0]) || null;
   const hiddenAsin = [...clean.matchAll(/<input\b[^>]*>/gi)]
@@ -365,13 +370,18 @@ function parsePdp(html, asin, { locale = 'de-DE', httpStatus = 200, headers, fin
   return out;
 }
 
-function analyzeBoard(cards) {
+function ranksForPages(pages) {
+  return pages.flatMap(page => Array.from({ length: 50 }, (_, index) => (page - 1) * 50 + index + 1));
+}
+
+function analyzeBoard(cards, expectedRanks = ranksForPages([1, 2])) {
   const ranks = new Map();
+  const expected = new Set(expectedRanks);
   const asins = new Map();
   const valid = [];
   let invalid = 0;
   for (const card of cards) {
-    if (!card || !ASIN.test(card.asin ?? '') || !Number.isInteger(card.rank) || card.rank < 1 || card.rank > 100) {
+    if (!card || !ASIN.test(card.asin ?? '') || !expected.has(card.rank)) {
       invalid++;
       continue;
     }
@@ -379,7 +389,7 @@ function analyzeBoard(cards) {
     asins.set(card.asin, (asins.get(card.asin) ?? 0) + 1);
     valid.push(card);
   }
-  const missingRanks = Array.from({ length: 100 }, (_, index) => index + 1).filter(rank => !ranks.has(rank));
+  const missingRanks = expectedRanks.filter(rank => !ranks.has(rank));
   const duplicateRanks = [...ranks].filter(([, count]) => count > 1).map(([rank]) => rank).sort((a, b) => a - b);
   const duplicateAsins = [...asins].filter(([, count]) => count > 1).map(([asin]) => asin);
   const seen = new Set();
@@ -389,7 +399,7 @@ function analyzeBoard(cards) {
     return true;
   });
   return { cards: uniqueCards, coverage: {
-    rawCount: cards.length, uniqueAsins: asins.size, observedRanks: ranks.size, missingRanks, invalid,
+    rawCount: cards.length, uniqueAsins: asins.size, observedRanks: ranks.size, expectedRanks: expected.size, missingRanks, invalid,
     duplicateRanks, duplicateAsins,
     complete: !missingRanks.length && !duplicateRanks.length && !duplicateAsins.length && !invalid
   } };
@@ -431,33 +441,32 @@ const extractCards = () => [...document.querySelectorAll('#gridItemRoot')].map(c
   };
 });
 
-function launchChrome() {
+function launchChrome(cfg) {
   const explicitRoot = process.env.PULSARFETCH_ROOT;
   const { chromium } = explicitRoot
     ? createRequire(path.join(path.resolve(explicitRoot), 'package.json'))('playwright')
     : require('playwright');
-  return chromium.launch({ channel: 'chrome', headless: false });
+  return chromium.launch({ channel: 'chrome', headless: !cfg.visible });
 }
 
-async function passInterstitial(page) {
-  const html = await page.content().catch(() => '');
-  if (!/errors_page\/validateCaptcha|validateCaptcha/.test(html)) return false;
-  if (!/Continuar a Compras|Continue shopping|Weiter einkaufen|Continuer mes achats|Continua gli acquisti|Continuar la compra|Doorgaan met winkelen|Kontynuuj zakupy|Fortsätt handla/i.test(html)) return false;
-  const button = page.locator('form[action*="validateCaptcha"] button[type="submit"], form[action*="validateCaptcha"] input[type="submit"]').first();
-  if (!(await button.count().catch(() => 0))) return false;
-  await button.click({ timeout: 8000 }).catch(() => {});
-  await page.waitForLoadState('domcontentloaded', { timeout: 25000 }).catch(() => {});
-  await wait(2500);
-  return true;
+async function waitForManualVerification(page, state, ready, cfg) {
+  if (!cfg.visible || state.blockKind !== 'verification') return false;
+  (cfg.log ?? console.log)('请在 Chrome 中手动完成亚马逊验证，采集将在页面恢复后继续（最多等待 2 分钟）。');
+  try {
+    await page.locator(ready).first().waitFor({ state: 'attached', timeout: 120000 });
+    return new URL(page.url()).hostname === cfg.host;
+  } catch {
+    return false;
+  }
 }
 
 async function crawlBoard(cfg, launch = launchChrome) {
-  const browser = await launch();
+  const browser = cfg.context ? null : await launch(cfg);
   const cards = [];
   const pages = [];
   try {
-    const context = await browser.newContext({ locale: cfg.locale, viewport: { width: 1500, height: 900 } });
-    const page = await context.newPage();
+    const context = cfg.context ?? await browser.newContext({ locale: cfg.locale, viewport: { width: 1500, height: 900 } });
+    const page = cfg.boardPage ?? await context.newPage();
     for (const number of cfg.pages) {
       const url = 'https://' + cfg.host + '/gp/bestsellers/' + cfg.department + '/' + cfg.node + '?pg=' + number;
       const pageResult = { page: number, url, status: 'unreadable', cards: 0 };
@@ -466,10 +475,9 @@ async function crawlBoard(cfg, launch = launchChrome) {
         (cfg.log ?? console.log)('读取榜单第 ' + number + ' 页');
         let response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
         let state = responseState(response?.status(), await page.content(), response?.headers());
-        if (state.status === 'blocked' && await passInterstitial(page)) {
-          (cfg.log ?? console.log)('通过“继续购物”校验页，重试第 ' + number + ' 页');
-          response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
-          state = responseState(response?.status(), await page.content(), response?.headers());
+        if (await waitForManualVerification(page, state, '#gridItemRoot', cfg)) {
+          response = null;
+          state = responseState(200, await page.content());
         }
         if (state.status !== 'ok') {
           Object.assign(pageResult, state);
@@ -485,23 +493,31 @@ async function crawlBoard(cfg, launch = launchChrome) {
           continue;
         }
         await page.locator('#gridItemRoot').first().waitFor({ timeout: 15000 }).catch(() => {});
-        await page.mouse.move(750, 450);
-        let bottomChecks = 0;
-        let previousCount = 0;
-        for (let round = 0; round < cfg.maxRounds; round++) {
-          const metrics = await page.evaluate(() => ({
-            count: document.querySelectorAll('#gridItemRoot').length,
-            bottom: window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 10
-          }));
-          if (metrics.count >= 50) break;
-          bottomChecks = metrics.bottom && metrics.count === previousCount ? bottomChecks + 1 : 0;
-          if (bottomChecks >= 4) break;
-          previousCount = metrics.count;
-          if (!metrics.bottom) await page.mouse.wheel(0, cfg.stepPx);
-          await wait(750);
+        const expected = ranksForPages([number]);
+        const readRanks = () => page.locator('#gridItemRoot .zg-bdg-text').evaluateAll(nodes =>
+          nodes.map(node => Number(node.textContent.match(/\d+/)?.[0])));
+        if (await page.locator('#gridItemRoot').count()) {
+          for (let round = 0; round < Math.min(cfg.maxRounds, 8); round++) {
+            const current = new Set(await readRanks());
+            const next = expected.find(rank => !current.has(rank));
+            if (next === undefined) break;
+            await page.locator('#gridItemRoot').last().evaluate(card => card.scrollIntoView({ block: 'center', behavior: 'instant' }));
+            const waitForRank = timeout => page.waitForFunction(rank =>
+              [...document.querySelectorAll('#gridItemRoot .zg-bdg-text')].some(node =>
+                Number(node.textContent.match(/\d+/)?.[0]) === rank), next, { timeout });
+            try {
+              await waitForRank(4000);
+            } catch (error) {
+              if (error.name !== 'TimeoutError') throw error;
+              await page.mouse.move(750, 450);
+              await page.mouse.wheel(0, cfg.stepPx);
+              try { await waitForRank(4500); }
+              catch (retryError) { if (retryError.name !== 'TimeoutError') throw retryError; break; }
+            }
+          }
         }
         const html = await page.content();
-        state = responseState(response?.status(), html, response?.headers());
+        state = responseState(response?.status() ?? 200, html, response?.headers());
         if (cfg.args['keep-html']) write(path.join(cfg.outDir, 'raw', 'board-pg' + number + '.html'), html);
         if (state.status !== 'ok') {
           Object.assign(pageResult, state);
@@ -522,28 +538,46 @@ async function crawlBoard(cfg, launch = launchChrome) {
           });
         }
         pageResult.cards = raw.length;
-        pageResult.status = raw.length ? 'ok' : 'unreadable';
+        pageResult.status = raw.length === 50 ? 'ok' : raw.length ? 'partial' : 'unreadable';
         if (!raw.length) pageResult.reason = '未取到榜单卡片';
       } catch (error) {
         pageResult.reason = error.message.split('\n')[0];
       }
     }
   } finally {
-    await browser.close();
+    if (browser) await browser.close();
   }
   return { cards, pages };
 }
 
-async function readOnline(url, cfg) {
-  const response = await fetch(url, {
-    redirect: 'manual', signal: AbortSignal.timeout(30000),
-    headers: { 'Accept-Language': cfg.locale, Accept: 'text/html,application/xhtml+xml' }
-  });
-  const headers = Object.fromEntries(response.headers);
-  const bodyNeeded = responseState(response.status, '', headers).status !== 'blocked';
-  if (!bodyNeeded) await response.body?.cancel();
-  return { httpStatus: response.status, body: bodyNeeded ? await response.text() : '',
-    headers, finalUrl: response.url };
+async function readOnline(asin, cfg, page, productPath) {
+  let candidate;
+  try { if (productPath) candidate = new URL(productPath, 'https://' + cfg.host); }
+  catch (error) { if (!(error instanceof TypeError)) throw error; }
+  const url = candidate?.protocol === 'https:' && candidate.host === cfg.host && !candidate.username && !candidate.password &&
+    asinOf(candidate.pathname) === asin ? candidate.href : 'https://' + cfg.host + '/dp/' + asin;
+  const response = await page.goto(url, { waitUntil: 'commit', timeout: 30000 });
+  let body = await response.text();
+  const metadata = () => ({ locale: cfg.locale, httpStatus: response.status(), headers: response.headers(), finalUrl: page.url() });
+  let meta = metadata();
+  let parsed = parsePdp(body, asin, meta);
+  let source = 'document-html';
+  if (await waitForManualVerification(page, parsed, '#productTitle', cfg)) {
+    body = await page.content();
+    meta = { locale: cfg.locale, httpStatus: 200, finalUrl: page.url() };
+    parsed = parsePdp(body, asin, meta);
+    source = 'rendered-dom';
+  } else if (!parsed.blockKind && (!parsed.bulletsPresent || !parsed.title)) {
+    await page.waitForLoadState('domcontentloaded', { timeout: 8000 }).catch(() => {});
+    const rendered = await page.content();
+    const after = parsePdp(rendered, asin, meta);
+    if (after.bulletsPresent || (after.status === 'ok' && parsed.status !== 'ok') || after.blockKind) {
+      body = rendered;
+      parsed = after;
+      source = 'rendered-dom';
+    }
+  }
+  return { ...meta, body, parsed: { ...parsed, source, url: page.url() } };
 }
 
 function readFixture(asin, cfg) {
@@ -554,27 +588,34 @@ function readFixture(asin, cfg) {
   return { httpStatus: 200, ...input, body: fs.existsSync(html) ? fs.readFileSync(html, 'utf8') : '' };
 }
 
-async function crawlPdp(asins, cfg, read, onItem = () => {}) {
+async function crawlPdp(asins, cfg, read, onItem = () => {}, concurrency = 1) {
   const items = [];
-  for (const asin of asins) {
-    const t0 = Date.now();
-    let item;
-    try {
-      const { body, ...meta } = await read(asin);
-      item = parsePdp(body, asin, { locale: cfg.locale, ...meta });
-      item.bytes = Buffer.byteLength(body);
-      if (cfg.args['keep-html']) write(path.join(cfg.outDir, 'raw', asin + '.html'), body);
-    } catch (error) {
-      item = { asin, status: 'unreadable', httpStatus: null, warnings: [error.message] };
+  let next = 0;
+  let paused = false;
+  async function worker(workerIndex) {
+    while (!paused && next < asins.length) {
+      const index = next++;
+      const asin = asins[index];
+      const t0 = Date.now();
+      let item;
+      try {
+        const { body, parsed, ...meta } = await read(asin, workerIndex);
+        item = parsed ?? parsePdp(body, asin, { locale: cfg.locale, ...meta });
+        item.bytes = Buffer.byteLength(body);
+        if (cfg.args['keep-html']) write(path.join(cfg.outDir, 'raw', asin + '.html'), body);
+      } catch (error) {
+        item = { asin, status: 'unreadable', httpStatus: null, warnings: [error.message] };
+      }
+      item.fetchedAt = new Date().toISOString();
+      item.ms = Date.now() - t0;
+      items[index] = item;
+      if (item.status === 'blocked') paused = true;
+      onItem(item);
+      if (!paused && !cfg.args['pdp-fixtures'] && next < asins.length) await wait(1200);
     }
-    item.fetchedAt = new Date().toISOString();
-    item.ms = Date.now() - t0;
-    items.push(item);
-    onItem(item);
-    if (item.status === 'blocked') break;
-    if (!cfg.args['pdp-fixtures'] && items.length < asins.length) await wait(1200);
   }
-  return items;
+  await Promise.all(Array.from({ length: Math.min(concurrency, asins.length) }, (_, i) => worker(i)));
+  return items.filter(Boolean);
 }
 
 function imageType(mime, bytes) {
@@ -627,6 +668,14 @@ function write(file, content) {
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
 const writeJson = (file, data) => write(file, JSON.stringify(data, null, 2) + '\n');
 
+function readCheckpoint(file) {
+  try { return readJson(file); }
+  catch (error) {
+    if (error.code === 'ENOENT' || error instanceof SyntaxError) return null;
+    throw error;
+  }
+}
+
 function toTsv(rows, columns) {
   const cell = value => {
     if (value == null) return '';
@@ -638,20 +687,21 @@ function toTsv(rows, columns) {
   return [names.join('\t'), ...lines].join('\n') + '\n';
 }
 
-async function collect(argv, { log = console.log, onStart = () => {} } = {}) {
+async function collect(argv, { log = console.log, onStart = () => {}, resume, launch = launchChrome } = {}) {
   if (!argv.length || argv.length === 1 && argv[0] === '--help') {
     log([
       'Amazon Best Sellers Top100',
       '离线：node amazon-top100-collect.cjs --board-input <board.json> [--pdp-fixtures <目录>] [--screening <筛选记录.json>]',
       '单页离线：node amazon-top100-collect.cjs --pdp-fixtures <目录> --dump <ASIN>',
       '在线：确认平台授权后，使用 --authorized-online --marketplace <站点> --department <类目路径> --node <类目节点>',
-      '可选：--pdp-limit <0-100> --images <0-10，默认0> --keep-html --out <目录>',
+      '可选：--pages <1 或 1,2> --pdp-limit <0-100> --images <0-10> --visible-browser --keep-html --out <目录>',
       '返回码：0 完成，1 参数或运行失败，2 数据不完整，3 页面要求中止'
     ].join('\n'));
     return { exitCode: 0 };
   }
   let cfg = config(argv);
-  const imported = cfg.args['board-input'] ? readJson(cfg.args['board-input']) : null;
+  const oldBoard = resume?.run.phases?.board?.complete ? readCheckpoint(path.join(resume.folder, 'board.json')) : null;
+  const imported = cfg.args['board-input'] ? readJson(cfg.args['board-input']) : oldBoard;
   if (cfg.args['board-input'] && (!imported || !Array.isArray(imported.cards))) throw new Error('榜单 JSON 缺少 cards 数组');
   if (imported) cfg = config(argv, imported);
   const offline = Boolean(cfg.args['pdp-fixtures']);
@@ -665,12 +715,25 @@ async function collect(argv, { log = console.log, onStart = () => {} } = {}) {
   fs.mkdirSync(cfg.outDir, { recursive: true });
   cfg.log = log;
   onStart({ folder: cfg.outDir, startedAt, marketplace: cfg.marketplace, department: cfg.department, node: cfg.node });
+  let browser;
+  try {
+    if (!offline && (cfg.args.dump || !imported || cfg.pdpLimit > 0)) {
+      browser = await launch(cfg);
+      cfg.context = await browser.newContext({ locale: cfg.locale, viewport: { width: 1500, height: 900 } });
+      cfg.boardPage = await cfg.context.newPage();
+    }
+    return await collectRun(cfg, { imported, offline, review, startedAt, resume, log });
+  } finally {
+    if (browser) await browser.close();
+  }
+}
+
+async function collectRun(cfg, { imported, offline, review, startedAt, resume, log }) {
   const save = (file, value) => writeJson(path.join(cfg.outDir, file), value);
-  const read = asin => offline ? readFixture(asin, cfg) : readOnline('https://' + cfg.host + '/dp/' + asin, cfg);
   if (cfg.args.dump) {
     let source = '';
     const [item] = await crawlPdp([cfg.args.dump], cfg, async asin => {
-      const response = await read(asin);
+      const response = offline ? readFixture(asin, cfg) : await readOnline(asin, cfg, cfg.boardPage);
       source = response.body;
       return response;
     });
@@ -686,8 +749,9 @@ async function collect(argv, { log = console.log, onStart = () => {} } = {}) {
   }
 
   const board = imported ?? await crawlBoard(cfg);
+  const boardReadyAt = Date.now();
   if (board.rawCards != null && !Array.isArray(board.rawCards)) throw new Error('榜单 rawCards 必须为数组');
-  const result = analyzeBoard(board.rawCards ?? board.cards);
+  const result = analyzeBoard(board.rawCards ?? board.cards, ranksForPages(cfg.pages));
   // Old reports have already deduplicated their source. Their visible ranks are verifiable,
   // but they cannot attest to how many repeated cards the original collection saw.
   const coverage = { ...result.coverage, source: imported ? 'imported' : 'live',
@@ -705,7 +769,8 @@ async function collect(argv, { log = console.log, onStart = () => {} } = {}) {
     excluded: screened.length - included.length - pending.length
   };
   const pages = Array.isArray(board.pages) ? board.pages : [];
-  save('board.json', { marketplace: cfg.marketplace, department: cfg.department, node: cfg.node, pages, coverage,
+  save('board.json', { marketplace: cfg.marketplace, department: cfg.department, node: cfg.node,
+    requestedPages: cfg.pages, pages, coverage,
     rawCards: coverage.rawSnapshotAvailable ? board.rawCards ?? board.cards : undefined, cards: screened });
   write(path.join(cfg.outDir, 'board.tsv'), toTsv(screened, [
     'rank', 'asin', 'title', 'rating', 'ratingCount', 'price', 'thumbLarge', 'pdpPath',
@@ -714,10 +779,29 @@ async function collect(argv, { log = console.log, onStart = () => {} } = {}) {
 
   let blocked = pages.some(page => page.status === 'blocked');
   const targets = [...included, ...pending].slice(0, cfg.pdpLimit).map(card => card.asin);
-  const pdp = blocked ? [] : await crawlPdp(targets, cfg, read, item => {
+  const completed = new Map();
+  const saveItem = item => {
     save(path.join('pdp', item.asin + '.json'), item);
     log('详情页 ' + item.asin + ' ' + item.status);
-  });
+  };
+  if (resume) for (const asin of targets) {
+    const previous = readCheckpoint(path.join(resume.folder, 'pdp', asin + '.json'));
+    if (previous?.asin === asin && previous.status === 'ok') {
+      completed.set(asin, previous);
+      save(path.join('pdp', asin + '.json'), previous);
+    }
+  }
+  const pendingAsins = targets.filter(asin => !completed.has(asin));
+  const urls = new Map(screened.map(card => [card.asin, card.pdpPath]));
+  const concurrency = offline || cfg.visible ? 1 : 2;
+  const tabs = blocked || offline || !pendingAsins.length ? [] : [cfg.boardPage];
+  if (tabs.length && concurrency === 2 && pendingAsins.length > 1) tabs.push(await cfg.context.newPage());
+  const read = (asin, worker) => offline ? readFixture(asin, cfg) : readOnline(asin, cfg, tabs[worker], urls.get(asin));
+  const detailStart = Date.now();
+  const fetched = blocked ? [] : await crawlPdp(pendingAsins, cfg, read, saveItem, concurrency);
+  const detailMs = Date.now() - detailStart;
+  for (const item of fetched) completed.set(item.asin, item);
+  const pdp = targets.flatMap(asin => completed.has(asin) ? [completed.get(asin)] : []);
   blocked ||= pdp.some(item => item.status === 'blocked');
   let images = null;
   if (!blocked && cfg.imageCount > 0) {
@@ -725,12 +809,17 @@ async function collect(argv, { log = console.log, onStart = () => {} } = {}) {
     for (const item of pdp) save(path.join('pdp', item.asin + '.json'), item);
     blocked ||= images.blocked;
   }
+  const screenedRanks = new Map(screened.map(card => [card.asin, card.rank]));
   const columns = [
-    'asin', ['resolvedAsin', item => item.resolvedAsin ?? null], 'status', 'title', 'titleLen', 'layout', ['blocks', item => item.blocks?.length],    ['facts', item => item.facts?.length], ['images', item => item.images?.length],
+    'asin', 'resolvedAsin', 'status', 'title', 'titleLen', 'layout', ['blocks', item => item.blocks?.length],
+    ['facts', item => item.facts?.length], ['images', item => item.images?.length],
     'price', 'currency', 'rating', 'ratingCount', ['bsrCategoryRank', item => item.bsr?.categoryRank],
     ['bsrSubRank', item => item.bsr?.subRank], ['bsrSubCategory', item => item.bsr?.subCategory],
     'dateFirstAvailable', ['aplusState', item => item.aplus?.state], ['warnings', item => item.warnings?.join(' / ')],
-    'bulletsSource'
+    'bulletsSource', ['rank', item => screenedRanks.get(item.asin)], 'url', 'source',
+    ...Array.from({ length: 5 }, (_, i) => ['bullet' + (i + 1), item => item.blocks?.[i]?.text]),
+    ['bulletText', item => item.blocks?.map(block => block.text).join(' | ')],
+    'description', ['aplusExcerpt', item => item.aplus?.excerpt]
   ];
   write(path.join(cfg.outDir, 'pdp.tsv'), toTsv(pdp, columns));
   const pdpByAsin = new Map(pdp.map(item => [item.asin, item]));
@@ -738,24 +827,46 @@ async function collect(argv, { log = console.log, onStart = () => {} } = {}) {
   save('comparison.json', validated.map(card => ({ ...pdpByAsin.get(card.asin), rank: card.rank, screeningEvidence: card.evidence })));
   comparison.ready = validated.length;
   const stats = { requested: targets.length, attempted: pdp.length,
+    fetched: fetched.length, reused: pdp.length - fetched.length, elapsedMs: detailMs,
+    exactAsins: pdp.filter(item => item.status === 'ok' && !item.resolvedAsin).length,
+    relatedVariants: pdp.filter(item => item.status === 'ok' && item.resolvedAsin).length,
+    withDescription: pdp.filter(item => item.description).length,
+    withAplusText: pdp.filter(item => item.aplus?.excerpt).length,
     notAttempted: targets.filter(asin => !pdpByAsin.has(asin)),
     withBullets: pdp.filter(item => item.bulletsPresent).length,
     bulletCount: pdp.reduce((count, item) => count + (item.blocks?.length ?? 0), 0),
     ...Object.fromEntries(['ok', 'blocked', 'unreadable', 'incomplete'].map(status => [
       status, pdp.filter(item => item.status === status).length
     ])) };
-  const partial = !coverage.complete || pages.some(page => page.status === 'unreadable') ||
+  const partial = !coverage.complete || pages.some(page => page.status === 'unreadable' || page.status === 'partial') ||
     stats.ok !== targets.length || Boolean(images?.failed);
   const status = blocked ? 'blocked' : partial ? 'partial' : 'complete';
   const finishedAt = new Date().toISOString();
+  const interruptions = [...pages, ...fetched].filter(item => item.status === 'blocked');
+  const rateLimits = interruptions.filter(item => item.blockKind === 'rate-limit');
+  const dateForRetry = value => {
+    const header = String(value ?? '').trim();
+    const seconds = /^\d+$/.test(header) ? Number(header) : null;
+    const timestamp = seconds === null ? Date.parse(header) : Date.now() + Math.min(seconds, 2147483647) * 1000;
+    return Number.isFinite(timestamp) ? Math.max(timestamp, Date.now()) :
+      Date.now() + Math.min(300, 60 * 2 ** (resume?.run.rateLimitCount ?? 0)) * 1000;
+  };
+  const retryAt = rateLimits.length ? new Date(Math.max(...rateLimits.map(item => dateForRetry(item.retryAfter)))).toISOString() : null;
   const run = { startedAt, finishedAt, status, marketplace: cfg.marketplace, department: cfg.department, node: cfg.node,
+    requestedPages: cfg.pages, pdpLimit: cfg.pdpLimit, visibleBrowser: cfg.visible,
+    canResume: !offline && (blocked || stats.ok < targets.length || (!imported && !coverage.complete)),
+    resumedFrom: resume?.run.id, blockKind: rateLimits.length ? 'rate-limit' : interruptions.find(item => item.blockKind)?.blockKind,
+    retryAt, rateLimitCount: rateLimits.length ? 1 + (resume?.run.rateLimitCount ?? 0) : 0,
+    boardElapsedMs: boardReadyAt - Date.parse(startedAt),
     phases: { board: coverage, pdp: stats, images, comparison } };
   save('run.json', run);
   const summary = [
     '状态：' + status, '站点及类目：' + cfg.marketplace + ' / ' + cfg.node,
-    '榜单：' + coverage.uniqueAsins + ' 个唯一 ASIN，覆盖 ' + coverage.observedRanks + '/100 个名次',
+    '榜单：' + coverage.uniqueAsins + ' 个唯一 ASIN，覆盖 ' + coverage.observedRanks + '/' + coverage.expectedRanks + ' 个名次',
     '详情：' + stats.ok + '/' + stats.requested + ' 解析成功',
     '商品要点：' + stats.withBullets + '/' + stats.attempted + ' 个商品，共 ' + stats.bulletCount + ' 条',
+    'ASIN 一致：' + stats.exactAsins + '；关联变体：' + stats.relatedVariants + '；普通描述：' +
+      stats.withDescription + '；A+ 摘录：' + stats.withAplusText,
     '竞品交付：' + comparison.ready + ' 个，待筛选 ' + comparison.pending + ' 个，排除 ' + comparison.excluded + ' 个'
   ].join('\n');
   write(path.join(cfg.outDir, 'summary.txt'), summary + '\n');

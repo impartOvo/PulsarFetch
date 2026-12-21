@@ -1,0 +1,357 @@
+          <!-- Page: 采集任务 (AutomationView) -->
+          <ScrollViewer x:Name="AutomationPage" Grid.Row="1" Visibility="Collapsed"
+                        VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="0,0,6,0">
+              <!-- Unified Scheduler & Today Overview Bar -->
+              <Border Style="{StaticResource Card}" Padding="18,14">
+                <StackPanel>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                      <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Fill="{DynamicResource AccentBrush}" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="AutoStatusText" Text="正在读取任务" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="·" Foreground="{DynamicResource TextFaint}" Margin="8,0"/>
+                        <TextBlock x:Name="AutoTimezoneText" Text="本机时区" Foreground="{DynamicResource TextMuted}" FontSize="11"/>
+                      </StackPanel>
+                      <TextBlock x:Name="AutoDashboardText" Text="今日运行概览" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="15,6,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                      <Button x:Name="AutoScheduleButton" Style="{StaticResource CompactButton}" Content="启用定时运行"/>
+                      <Button Style="{StaticResource HelpIcon}" Margin="4,0,10,0"
+                              Content="关窗后定时仍可运行 · 电脑需开机、已登录且未休眠 · 错过的时间不补跑"/>
+                      <Button x:Name="AutoBatchOpenButton" Style="{StaticResource PrimaryButton}" Height="32" Padding="13,0" Content="批量创建计划" Margin="0,0,8,0"/>
+                      <Button x:Name="AutoCloneButton" Style="{StaticResource CompactButton}" Content="复制任务" Margin="0,0,8,0"/>
+                      <Button x:Name="AutoDashboardButton" Style="{StaticResource CompactButton}" Content="刷新概览" Margin="0,0,8,0"/>
+                      <Button x:Name="AutoRefreshButton" Style="{StaticResource CompactButton}" Content="刷新"/>
+                    </StackPanel>
+                  </Grid>
+
+                  <!-- Group & Backfill Compact Strip -->
+                  <Border Height="1" Background="{DynamicResource BorderSubtle}" Margin="0,12"/>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto"/>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                      <TextBlock Text="任务组" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,0,8,0"/>
+                      <ComboBox x:Name="AutoGroupFilter" Width="176" MinHeight="32" Margin="0,0,8,0"/>
+                      <Button x:Name="AutoGroupEnableButton" Style="{StaticResource CompactButton}" Content="启用此组" Margin="0,0,6,0"/>
+                      <Button x:Name="AutoGroupDisableButton" Style="{StaticResource CompactButton}" Content="停用此组"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                      <TextBlock Text="计划补采" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,0,8,0"/>
+                      <DatePicker x:Name="BackfillDatePicker" Width="140" MinHeight="32" Margin="0,0,8,0"/>
+                      <Button x:Name="AutoBackfillButton" Style="{StaticResource CompactButton}" Content="按该日期补采选中"/>
+                      <Button Style="{StaticResource HelpIcon}"
+                              Content="补采按所选计划日期计算当时的动态数据范围，不修改任务的原定时间。"/>
+                    </StackPanel>
+                  </Grid>
+                  <TextBlock x:Name="AutoNotice" Foreground="{DynamicResource AccentBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                </StackPanel>
+              </Border>
+
+              <!-- Split Workbench: Left Task List + Right Task Inspector -->
+              <Grid Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="14"/>
+                  <ColumnDefinition Width="304"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Left: Tasks Table Card -->
+                <Border Style="{StaticResource Card}" Padding="0">
+                  <Grid>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto"/>
+                      <RowDefinition Height="*"/>
+                      <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Border BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="14,10">
+                      <DockPanel>
+                        <Button DockPanel.Dock="Right" x:Name="AutoNewButton" Style="{StaticResource PrimaryButton}"
+                                Height="30" Padding="12,0" FontSize="12" Content="＋ 新建"/>
+                        <Border Background="{DynamicResource InsetBg}" BorderBrush="{DynamicResource BorderSubtle}"
+                                BorderThickness="1" CornerRadius="7" Padding="3" HorizontalAlignment="Left">
+                          <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="AutoFilterAll" GroupName="TaskFilter" Style="{StaticResource TabButton}" Content="全部" IsChecked="True"/>
+                            <RadioButton x:Name="AutoFilterEnabled" GroupName="TaskFilter" Style="{StaticResource TabButton}" Content="已启用"/>
+                            <RadioButton x:Name="AutoFilterPaused" GroupName="TaskFilter" Style="{StaticResource TabButton}" Content="已停用" Margin="0"/>
+                          </StackPanel>
+                        </Border>
+                      </DockPanel>
+                    </Border>
+
+                    <DataGrid x:Name="AutoTasksGrid" Grid.Row="1" MinHeight="250" Height="310" RowHeight="58">
+                      <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="任务 / 数据范围" Width="*" MinWidth="190">
+                          <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                              <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                <TextBlock Text="{Binding CompactScope}" Foreground="{DynamicResource TextMuted}" FontSize="11"
+                                           Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                              </StackPanel>
+                            </DataTemplate>
+                          </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="运行时间" Binding="{Binding Timing}" Width="105"/>
+                        <DataGridTextColumn Header="通道" Binding="{Binding Source}" Width="68"/>
+                        <DataGridTextColumn Header="最近状态" Binding="{Binding Last}" Width="86"/>
+                      </DataGrid.Columns>
+                    </DataGrid>
+
+                    <Border Grid.Row="2" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="14,10">
+                      <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                          <Button x:Name="AutoRunButton" Style="{StaticResource CompactButton}" Content="运行选中" Margin="0,0,6,0"/>
+                          <Button x:Name="AutoRunAllButton" Style="{StaticResource CompactButton}" Content="运行全部启用" Margin="0,0,6,0"/>
+                          <Button x:Name="AutoDeleteButton" Style="{StaticResource DangerGhostButton}" Content="删除"/>
+                        </StackPanel>
+                        <TextBlock x:Name="AutoTaskCountText" Text="点击任务查看详情" Foreground="{DynamicResource TextMuted}" FontSize="11"/>
+                      </DockPanel>
+                    </Border>
+                  </Grid>
+                </Border>
+
+                <!-- Right: Task Inspector Card -->
+                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="18">
+                  <DockPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+                      <Button x:Name="AutoDetailResultButton" Style="{StaticResource PrimaryButton}" Height="34" Content="查看采集结果" Margin="0,0,0,8"/>
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="8"/>
+                          <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="AutoEditButton" Style="{StaticResource CompactButton}" Content="修改条件"/>
+                        <Button x:Name="AutoDetailLogButton" Grid.Column="2" Style="{StaticResource CompactButton}" Content="查看日志"/>
+                      </Grid>
+                    </StackPanel>
+
+                    <StackPanel>
+                      <DockPanel Margin="0,0,0,8">
+                        <TextBlock Text="任务详情" Style="{StaticResource Eyebrow}" Margin="0"/>
+                        <TextBlock x:Name="AutoDetailState" Text="请选择任务" Foreground="{DynamicResource AccentBrush}"
+                                   FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                      </DockPanel>
+                      <TextBlock x:Name="AutoDetailName" Text="暂无所选任务" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="AutoDetailScope" Foreground="{DynamicResource TextMuted}" FontSize="11"
+                                 TextWrapping="Wrap" LineHeight="18" Margin="0,6,0,0"/>
+
+                      <Border Style="{StaticResource Divider}" Margin="0,14"/>
+                      <TextBlock x:Name="AutoDetailMetadata" FontSize="12" Foreground="{DynamicResource TextSecondary}"
+                                 LineHeight="24" TextWrapping="Wrap"/>
+
+                      <Border Style="{StaticResource InsetBox}" Margin="0,14,0,0">
+                        <StackPanel>
+                          <TextBlock Text="最近运行" Style="{StaticResource Eyebrow}" Margin="0,0,0,6"/>
+                          <TextBlock x:Name="AutoDetailRun" Text="选择任务后查看实际运行信息。" Foreground="{DynamicResource TextMuted}"
+                                     FontSize="11" TextWrapping="Wrap" LineHeight="19"/>
+                          <TextBlock x:Name="AutoDetailError" Foreground="{DynamicResource DangerBrush}" FontSize="11"
+                                     TextWrapping="Wrap" LineHeight="18" Margin="0,6,0,0"/>
+                        </StackPanel>
+                      </Border>
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+              </Grid>
+
+              <!-- Collapsible Task Editor -->
+              <Border x:Name="AutoEditorCard" Visibility="Collapsed" Style="{StaticResource Card}" Margin="0,14,0,0">
+                <StackPanel>
+                  <DockPanel Margin="0,0,0,16">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                      <Button x:Name="AutoUseCurrentButton" Style="{StaticResource CompactButton}" Content="使用当前采集条件" Margin="0,0,8,0"/>
+                      <Button x:Name="AutoCloseEditorButton" Style="{StaticResource CompactButton}" Content="收起"/>
+                    </StackPanel>
+                    <TextBlock x:Name="AutoEditorHeading" Text="新建定时任务" Style="{StaticResource SectionTitle}"/>
+                  </DockPanel>
+
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="16"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="采集通道" Style="{StaticResource Label}"/>
+                      <ComboBox x:Name="AutoSourceBox"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Text="统计币种（MCP）" Style="{StaticResource Label}"/>
+                      <ComboBox x:Name="AutoCurrencyBox" IsEditable="True"/>
+                    </StackPanel>
+                  </Grid>
+
+                  <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="16"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto"/><RowDefinition Height="14"/>
+                      <RowDefinition Height="Auto"/><RowDefinition Height="14"/>
+                      <RowDefinition Height="Auto"/><RowDefinition Height="14"/>
+                      <RowDefinition Height="Auto"/><RowDefinition Height="14"/>
+                      <RowDefinition Height="Auto"/><RowDefinition Height="14"/>
+                      <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="任务名称" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="AutoNameBox" MaxLength="120"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Text="运行时间（24 小时制）" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="AutoTimeBox" Text="09:00" MaxLength="5"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="2">
+                      <TextBlock Text="标识类型" Style="{StaticResource Label}"/>
+                      <ComboBox x:Name="AutoTypeBox"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="2" Grid.Column="2">
+                      <TextBlock Text="搜索方式" Style="{StaticResource Label}"/>
+                      <ComboBox x:Name="AutoMatchBox"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="4" Grid.ColumnSpan="3">
+                      <StackPanel Orientation="Horizontal" Margin="0,0,0,7">
+                        <TextBlock Text="商品标识或品名" Foreground="{DynamicResource TextMuted}" FontSize="12"/>
+                        <Button Style="{StaticResource HelpIcon}" Content="留空表示采集指定店铺的全部商品。"/>
+                      </StackPanel>
+                      <TextBox x:Name="AutoValueBox" MaxLength="160"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="6">
+                      <TextBlock Text="国家" Style="{StaticResource Label}"/>
+                      <ComboBox x:Name="AutoCountryBox" IsEditable="True"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="6" Grid.Column="2">
+                      <TextBlock Text="店铺（可选）" Style="{StaticResource Label}"/>
+                      <ComboBox x:Name="AutoShopBox" IsEditable="True"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="8" Grid.ColumnSpan="3">
+                      <StackPanel Orientation="Horizontal" Margin="0,0,0,7">
+                        <TextBlock Text="采集日期范围" Foreground="{DynamicResource TextMuted}" FontSize="12"/>
+                        <Button Style="{StaticResource HelpIcon}" Content="动态范围会在每次定时运行时自动按本机时区重算；固定日期区间将始终保留所选起止日。"/>
+                      </StackPanel>
+                      <ComboBox x:Name="AutoPeriodBox" SelectedValuePath="Key">
+                        <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Value}"/></DataTemplate></ComboBox.ItemTemplate>
+                      </ComboBox>
+                    </StackPanel>
+                    <Grid x:Name="AutoFixedDates" Grid.Row="10" Grid.ColumnSpan="3" Visibility="Collapsed">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                      </Grid.ColumnDefinitions>
+                      <StackPanel>
+                        <TextBlock Text="固定开始日期" Style="{StaticResource Label}"/>
+                        <DatePicker x:Name="AutoFromPicker"/>
+                      </StackPanel>
+                      <StackPanel Grid.Column="2">
+                        <TextBlock Text="固定结束日期" Style="{StaticResource Label}"/>
+                        <DatePicker x:Name="AutoToPicker"/>
+                      </StackPanel>
+                    </Grid>
+                  </Grid>
+
+                  <TextBlock Text="运行星期" Style="{StaticResource Label}" Margin="0,16,0,8"/>
+                  <WrapPanel>
+                    <CheckBox x:Name="AutoDay1" Style="{StaticResource DayChip}" Content="周一"/>
+                    <CheckBox x:Name="AutoDay2" Style="{StaticResource DayChip}" Content="周二"/>
+                    <CheckBox x:Name="AutoDay3" Style="{StaticResource DayChip}" Content="周三"/>
+                    <CheckBox x:Name="AutoDay4" Style="{StaticResource DayChip}" Content="周四"/>
+                    <CheckBox x:Name="AutoDay5" Style="{StaticResource DayChip}" Content="周五"/>
+                    <CheckBox x:Name="AutoDay6" Style="{StaticResource DayChip}" Content="周六"/>
+                    <CheckBox x:Name="AutoDay0" Style="{StaticResource DayChip}" Content="周日"/>
+                  </WrapPanel>
+
+                  <Border Style="{StaticResource Divider}" Margin="0,12,0,14"/>
+                  <DockPanel>
+                    <CheckBox DockPanel.Dock="Right" x:Name="AutoEnabledBox" Style="{StaticResource ToggleSwitch}" Content="启用此任务" IsChecked="True"/>
+                    <StackPanel Orientation="Horizontal">
+                      <Button x:Name="AutoSaveButton" Content="保存任务" Style="{StaticResource PrimaryButton}" Width="140"/>
+                      <Button Style="{StaticResource HelpIcon}" Margin="6,0,0,0"
+                              Content="任务保存后，点击上方“启用定时运行”开始按时执行。可同时启动任意数量的任务；实际速度取决于电脑资源和领星响应。"/>
+                    </StackPanel>
+                  </DockPanel>
+                </StackPanel>
+              </Border>
+
+              <!-- Collapsible Batch Planner -->
+              <Border x:Name="BatchCard" Visibility="Collapsed" Style="{StaticResource Card}" Margin="0,14,0,0">
+                <StackPanel>
+                  <DockPanel Margin="0,0,0,14">
+                    <Button DockPanel.Dock="Right" x:Name="BatchCloseButton" Style="{StaticResource CompactButton}" Content="收起"/>
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="批量采集计划" Style="{StaticResource SectionTitle}"/>
+                      <Button Style="{StaticResource HelpIcon}"
+                              Content="复用上方任务编辑器的通道、类型、日期和运行时间。商品与国家每行填写一个，先预览确认组合再保存。"/>
+                    </StackPanel>
+                  </DockPanel>
+                  <UniformGrid Columns="2">
+                    <StackPanel Margin="0,0,12,12">
+                      <TextBlock Text="任务组名称" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="BatchGroupBox" Text="批量采集"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,0,12">
+                      <TextBlock Text="当前单项任务所属组" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="AutoGroupBox"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,12">
+                      <TextBlock Text="商品标识／品名（每行一个）" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="BatchValuesBox" AcceptsReturn="True" Height="104" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,0,12">
+                      <TextBlock Text="国家（每行一个，留空表示全部）" Style="{StaticResource Label}"/>
+                      <TextBox x:Name="BatchCountriesBox" AcceptsReturn="True" Height="104" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"/>
+                    </StackPanel>
+                  </UniformGrid>
+                  <StackPanel Orientation="Horizontal" Margin="0,2,0,10">
+                    <Button x:Name="BatchPreviewButton" Content="预览计划" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"/>
+                    <Button x:Name="BatchSaveButton" Content="保存预览计划"/>
+                  </StackPanel>
+                  <TextBlock x:Name="BatchNotice" Foreground="{DynamicResource AccentBrush}" FontSize="12" TextWrapping="Wrap"/>
+                  <DataGrid x:Name="BatchPreviewGrid" Height="175" Margin="0,10,0,0">
+                    <DataGrid.Columns>
+                      <DataGridTextColumn Header="任务" Binding="{Binding Name}" Width="200"/>
+                      <DataGridTextColumn Header="商品 / 范围" Binding="{Binding Scope}" Width="*"/>
+                      <DataGridTextColumn Header="通道" Binding="{Binding Source}" Width="75"/>
+                      <DataGridTextColumn Header="时间" Binding="{Binding Timing}" Width="100"/>
+                    </DataGrid.Columns>
+                  </DataGrid>
+                </StackPanel>
+              </Border>
+
+              <!-- Recent Runs History Card -->
+              <Border Style="{StaticResource Card}" Padding="0" Margin="0,14,0,0">
+                <StackPanel>
+                  <Border BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="18,12">
+                    <DockPanel>
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button x:Name="AutoViewResultButton" Style="{StaticResource CompactButton}" Content="查看选中结果" Margin="0,0,8,0"/>
+                        <Button x:Name="AutoViewLogButton" Style="{StaticResource CompactButton}" Content="查看选中日志"/>
+                      </StackPanel>
+                      <TextBlock Text="运行记录" Style="{StaticResource SectionTitle}"/>
+                    </DockPanel>
+                  </Border>
+                  <DataGrid x:Name="AutoRunsGrid" Height="220">
+                    <DataGrid.Columns>
+                      <DataGridTextColumn Header="任务" Binding="{Binding Name}" Width="170"/>
+                      <DataGridTextColumn Header="状态" Binding="{Binding State}" Width="82"/>
+                      <DataGridTextColumn Header="开始时间" Binding="{Binding Started}" Width="145"/>
+                      <DataGridTextColumn Header="日期范围" Binding="{Binding Dates}" Width="195"/>
+                      <DataGridTextColumn Header="说明" Binding="{Binding Message}" Width="*"/>
+                    </DataGrid.Columns>
+                  </DataGrid>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>

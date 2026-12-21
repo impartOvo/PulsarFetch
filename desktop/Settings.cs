@@ -10,7 +10,8 @@ namespace ProductDiagnosis
 {
     internal sealed partial class NativeWindow
     {
-        private bool closeToTray, returnsByOrderDate, exitRequested;
+        private bool closeToTray, returnsByOrderDate, sidebarCollapsed, exitRequested;
+        private string appTheme = ThemeManager.DefaultTheme;
         private volatile bool sessionEnding;
         private const int SmShuttingDown = 0x2000;
         [DllImport("user32.dll")]
@@ -50,18 +51,84 @@ namespace ProductDiagnosis
                 object value; var settings = ReadAppPreferences();
                 closeToTray = settings.TryGetValue("closeToTray", out value) && value is bool && (bool)value;
                 returnsByOrderDate = settings.TryGetValue("returnsByOrderDate", out value) && value is bool && (bool)value;
+                sidebarCollapsed = settings.TryGetValue("sidebarCollapsed", out value) && value is bool && (bool)value;
+                string savedTheme = settings.TryGetValue("theme", out value) ? ReportData.Text(value) : "";
+                appTheme = ThemeManager.Normalize(!string.IsNullOrEmpty(options.Theme) ? options.Theme : savedTheme);
                 EnsureTray();
-            } catch (Exception error) { closeToTray = false; SetText("SettingsNotice", "设置读取失败：" + error.Message); }
+            } catch (Exception error) { closeToTray = false; sidebarCollapsed = false; appTheme = ThemeManager.Normalize(options.Theme); SetText("SettingsNotice", "设置读取失败：" + error.Message); }
+            ThemeManager.Apply(appTheme);
+            SyncThemeSelection();
+            ApplySidebarState(sidebarCollapsed);
+            RefreshThemeVisuals();
             Get<CheckBox>("CloseToTrayBox").IsChecked = closeToTray;
             Get<CheckBox>("ReturnsByOrderDateBox").IsChecked = returnsByOrderDate;
             Window.IsVisibleChanged += delegate { UpdateRefreshTimers(); };
             Window.StateChanged += delegate { UpdateRefreshTimers(); };
             if (Application.Current != null) Application.Current.SessionEnding += delegate { BeginSessionEnd(); };
         }
-        private void SaveAppPreferences(bool enabled, bool byOrderDate)
+        private void SyncThemeSelection()
         {
+            var obsidian = Window.FindName("ThemeObsidianRadio") as RadioButton;
+            var warm = Window.FindName("ThemeWarmRadio") as RadioButton;
+            if (obsidian != null) obsidian.IsChecked = appTheme != ThemeManager.WarmAtelierTheme;
+            if (warm != null) warm.IsChecked = appTheme == ThemeManager.WarmAtelierTheme;
+        }
+        private void ApplySidebarState(bool collapsed)
+        {
+            sidebarCollapsed = collapsed;
+            var col = Window.FindName("SidebarColumn") as ColumnDefinition;
+            if (col != null) col.Width = new GridLength(collapsed ? 64 : 212);
+            Visibility textVis = collapsed ? Visibility.Collapsed : Visibility.Visible;
+            Visibility sepVis = collapsed ? Visibility.Visible : Visibility.Collapsed;
+            foreach (string name in new[] {
+                "BrandTitleText", "BrandVersionPill", "WorkspaceStatusRow", "FolderButtonLabel",
+                "NavGroup1", "NavGroup2", "NavGroup3",
+                "NavLabelAutomation", "NavLabelInspection", "NavLabelListing", "NavLabelCollect",
+                "NavLabelHistory", "NavLabelResults", "NavLabelMonitor",
+                "NavLabelMcp", "NavLabelSettings", "NavLabelLogs"
+            }) {
+                var el = Window.FindName(name) as UIElement;
+                if (el != null) el.Visibility = textVis;
+            }
+            foreach (string name in new[] { "NavSep1", "NavSep2" }) {
+                var sep = Window.FindName(name) as UIElement;
+                if (sep != null) sep.Visibility = sepVis;
+            }
+            foreach (string name in new[] {
+                "NavAutomation", "NavInspection", "NavListing", "NavCollect",
+                "NavHistory", "NavResults", "NavMonitor",
+                "NavMcp", "NavSettings", "NavLogs"
+            }) {
+                var nav = Window.FindName(name) as RadioButton;
+                if (nav != null) {
+                    nav.Margin = collapsed ? new Thickness(7, 2, 7, 2) : new Thickness(10, 2, 10, 2);
+                    nav.HorizontalContentAlignment = collapsed ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+                }
+            }
+            var brandGrid = Window.FindName("BrandHeaderGrid") as FrameworkElement;
+            if (brandGrid != null) brandGrid.Margin = collapsed ? new Thickness(0, 20, 0, 18) : new Thickness(18, 20, 14, 18);
+            var logoStack = Window.FindName("BrandLogoStack") as FrameworkElement;
+            if (logoStack != null) logoStack.HorizontalAlignment = collapsed ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+            var logoIcon = Window.FindName("BrandLogoIcon") as FrameworkElement;
+            if (logoIcon != null) logoIcon.Margin = collapsed ? new Thickness(0) : new Thickness(0, 0, 10, 0);
+            var folderIcon = Window.FindName("FolderButtonIcon") as FrameworkElement;
+            if (folderIcon != null) folderIcon.Margin = collapsed ? new Thickness(0) : new Thickness(0, 0, 8, 0);
+            var footer = Window.FindName("SidebarFooter") as FrameworkElement;
+            if (footer != null) footer.Margin = collapsed ? new Thickness(10, 12, 10, 16) : new Thickness(12, 12, 12, 16);
+            var toggleBtn = Window.FindName("SidebarToggleButton") as Button;
+            if (toggleBtn != null) {
+                toggleBtn.Content = collapsed ? "\uE89F" : "\uE8A0";
+                toggleBtn.ToolTip = collapsed ? "展开侧栏" : "收起侧栏";
+            }
+        }
+        private void SaveAppPreferences(bool enabled, bool byOrderDate, string theme = null, bool? collapsed = null)
+        {
+            string targetTheme = ThemeManager.Normalize(theme ?? appTheme);
+            bool targetCollapsed = collapsed ?? sidebarCollapsed;
             var settings = ReadAppPreferences(); settings["version"] = 1; settings["closeToTray"] = enabled;
             settings["returnsByOrderDate"] = byOrderDate;
+            settings["theme"] = targetTheme;
+            settings["sidebarCollapsed"] = targetCollapsed;
             // Create the recovery entry before enabling hide-on-close.
             bool previous = closeToTray; closeToTray = enabled;
             try {
@@ -70,6 +137,8 @@ namespace ProductDiagnosis
                 try { File.WriteAllText(temporary, ReportData.Serializer().Serialize(settings), new UTF8Encoding(false)); if (File.Exists(SettingsPath)) File.Replace(temporary, SettingsPath, null); else File.Move(temporary, SettingsPath); }
                 finally { if (File.Exists(temporary)) File.Delete(temporary); }
                 returnsByOrderDate = byOrderDate;
+                appTheme = targetTheme;
+                sidebarCollapsed = targetCollapsed;
             } catch { closeToTray = previous; EnsureTray(); throw; }
         }
         private void EnsureTray()
@@ -118,6 +187,30 @@ namespace ProductDiagnosis
             };
             toggle.Click += save;
             returnToggle.Click += save;
+            Action<string> switchTheme = delegate(string target) {
+                string previousTheme = appTheme;
+                try {
+                    ThemeManager.Apply(target);
+                    SaveAppPreferences(closeToTray, returnsByOrderDate, target);
+                    SyncThemeSelection();
+                    RefreshThemeVisuals();
+                    SetText("SettingsNotice", "");
+                } catch (Exception error) {
+                    appTheme = previousTheme;
+                    ThemeManager.Apply(previousTheme);
+                    SyncThemeSelection();
+                    RefreshThemeVisuals();
+                    SetText("SettingsNotice", "主题切换保存失败：" + error.Message);
+                }
+            };
+            Get<RadioButton>("ThemeObsidianRadio").Click += delegate { switchTheme(ThemeManager.DefaultTheme); };
+            Get<RadioButton>("ThemeWarmRadio").Click += delegate { switchTheme(ThemeManager.WarmAtelierTheme); };
+            Click("SidebarToggleButton", () => {
+                bool next = !sidebarCollapsed;
+                ApplySidebarState(next);
+                try { SaveAppPreferences(closeToTray, returnsByOrderDate, appTheme, next); }
+                catch { }
+            });
         }
         private void SettingsSmokeCheck()
         {
@@ -156,6 +249,19 @@ namespace ProductDiagnosis
             returnToggle.IsChecked = false;
             returnToggle.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
             Require(!(bool)ReadAppPreferences()["returnsByOrderDate"], "未恢复按退货退款发生时间统计。");
+            var warmRadio = Get<RadioButton>("ThemeWarmRadio");
+            var obsidianRadio = Get<RadioButton>("ThemeObsidianRadio");
+            warmRadio.IsChecked = true;
+            warmRadio.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Require(ThemeManager.CurrentTheme == ThemeManager.WarmAtelierTheme && ReportData.Text(ReadAppPreferences()["theme"]) == ThemeManager.WarmAtelierTheme, "暖沙纸墨主题切换或保存失败。");
+            obsidianRadio.IsChecked = true;
+            obsidianRadio.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Require(ThemeManager.CurrentTheme == ThemeManager.DefaultTheme && ReportData.Text(ReadAppPreferences()["theme"]) == ThemeManager.DefaultTheme, "脉冲曜石默认主题恢复失败。");
+            var sidebarToggle = Get<Button>("SidebarToggleButton");
+            sidebarToggle.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Require(sidebarCollapsed && (bool)ReadAppPreferences()["sidebarCollapsed"], "侧栏收起状态未生效或未保存。");
+            sidebarToggle.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Require(!sidebarCollapsed && !(bool)ReadAppPreferences()["sidebarCollapsed"], "侧栏展开状态未恢复。");
         }
     }
 }

@@ -145,7 +145,7 @@ namespace ProductDiagnosis
             SetText("InspectScheduleNotice", selected == null ? "选择已保存的巡检预设。" :
                 schedule == null ? "整轮计划使用已保存预设中的范围。" :
                 next.Length > 0 ? "下次运行 " + AutomationTime(next) :
-                "计划已保存。可在「采集任务」检查整轮计划与定时总开关。");
+                "计划已保存。可在「采集自动化」检查整轮计划与定时总开关。");
         }
         private void SelectInspectionRow(string name, List<InspectionChoice> items, string selected, bool first)
         {

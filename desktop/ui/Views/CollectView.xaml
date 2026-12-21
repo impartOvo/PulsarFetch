@@ -1,0 +1,179 @@
+          <!-- Page: 新建采集 (CollectView) -->
+          <Grid x:Name="CollectPage" Grid.Row="1" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="*"/>
+              <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <Grid Margin="0,0,6,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="18"/>
+                  <ColumnDefinition Width="280"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Left Form Card -->
+                <Border Style="{StaticResource Card}">
+                  <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                      <Border Style="{StaticResource StepBadge}"><TextBlock Text="01" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/></Border>
+                      <TextBlock Text="数据通道" Style="{StaticResource SectionTitle}"/>
+                    </StackPanel>
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                      </Grid.ColumnDefinitions>
+                      <StackPanel>
+                        <TextBlock Text="采集方式" Style="{StaticResource Label}"/>
+                        <ComboBox x:Name="SourceBox"/>
+                      </StackPanel>
+                      <StackPanel Grid.Column="2">
+                        <TextBlock Text="统计币种（MCP）" Style="{StaticResource Label}"/>
+                        <ComboBox x:Name="CurrencyBox" IsEditable="True"/>
+                      </StackPanel>
+                    </Grid>
+
+                    <Border Style="{StaticResource Divider}"/>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                      <Border Style="{StaticResource StepBadge}"><TextBlock Text="02" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/></Border>
+                      <TextBlock Text="查询范围" Style="{StaticResource SectionTitle}"/>
+                    </StackPanel>
+
+                    <Grid x:Name="QueryFields">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                      </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="14"/>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="14"/>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="22"/>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="14"/>
+                        <RowDefinition Height="Auto"/>
+                      </Grid.RowDefinitions>
+
+                      <StackPanel>
+                        <TextBlock Text="标识类型" Style="{StaticResource Label}"/>
+                        <ComboBox x:Name="TypeBox"/>
+                      </StackPanel>
+                      <StackPanel Grid.Column="2">
+                        <TextBlock Text="匹配方式" Style="{StaticResource Label}"/>
+                        <ComboBox x:Name="MatchBox"/>
+                      </StackPanel>
+
+                      <StackPanel Grid.Row="2" Grid.ColumnSpan="3">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,7">
+                          <TextBlock Text="商品标识或品名" Foreground="{DynamicResource TextMuted}" FontSize="12"/>
+                          <Button Style="{StaticResource HelpIcon}" Content="可选；留空采集全店时请在下方指定一个店铺。"/>
+                        </StackPanel>
+                        <TextBox x:Name="ValueBox" MaxLength="160" ToolTip="留空时请指定一个店铺"/>
+                      </StackPanel>
+
+                      <StackPanel Grid.Row="4">
+                        <TextBlock Text="国家" Style="{StaticResource Label}"/>
+                        <ComboBox x:Name="CountryBox" IsEditable="True"/>
+                      </StackPanel>
+                      <StackPanel Grid.Row="4" Grid.Column="2">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,7">
+                          <TextBlock Text="店铺（可选）" Foreground="{DynamicResource TextMuted}" FontSize="12"/>
+                          <Button Style="{StaticResource HelpIcon}" Content="留空查询全部店铺；也可填写店铺名的唯一片段。"/>
+                        </StackPanel>
+                        <ComboBox x:Name="ShopBox" IsEditable="True" ToolTip="留空查询全部店铺；也可填写店铺名的唯一片段"/>
+                      </StackPanel>
+
+                      <StackPanel Grid.Row="6" Grid.ColumnSpan="3">
+                        <Border Height="1" Background="{DynamicResource BorderSubtle}" Margin="0,0,0,16"/>
+                        <DockPanel Margin="0,0,0,12">
+                          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button x:Name="Last7Button" Style="{StaticResource CompactButton}" Height="28" Padding="10,0" FontSize="11" Content="前 7 天"/>
+                            <Button x:Name="Last30Button" Style="{StaticResource CompactButton}" Height="28" Padding="10,0" FontSize="11" Content="前 30 天" Margin="6,0,0,0"/>
+                          </StackPanel>
+                          <StackPanel Orientation="Horizontal">
+                            <Border Style="{StaticResource StepBadge}"><TextBlock Text="03" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/></Border>
+                            <TextBlock Text="数据日期" Style="{StaticResource SectionTitle}"/>
+                            <Button x:Name="CollectDateHelp" Style="{StaticResource HelpIcon}" Content="截至昨天，不包含今天。定时任务每次自动更新日期。"/>
+                          </StackPanel>
+                        </DockPanel>
+                        <ComboBox x:Name="CollectPeriodBox" SelectedValuePath="Key">
+                          <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Value}"/></DataTemplate></ComboBox.ItemTemplate>
+                        </ComboBox>
+                      </StackPanel>
+
+                      <StackPanel Grid.Row="8">
+                        <TextBlock Text="开始日期" Style="{StaticResource Label}"/>
+                        <DatePicker x:Name="FromPicker"/>
+                      </StackPanel>
+                      <StackPanel Grid.Row="8" Grid.Column="2">
+                        <TextBlock Text="结束日期" Style="{StaticResource Label}"/>
+                        <DatePicker x:Name="ToPicker"/>
+                      </StackPanel>
+                    </Grid>
+
+                    <TextBlock x:Name="FormNotice" Foreground="{DynamicResource DangerBrush}" FontSize="12"
+                               TextWrapping="Wrap" Margin="0,14,0,0" Visibility="Collapsed"/>
+                  </StackPanel>
+                </Border>
+
+                <!-- Right Column: Query Preview & Progress Stepper -->
+                <StackPanel Grid.Column="2">
+                  <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                      <TextBlock Text="QUERY PREVIEW" Style="{StaticResource Eyebrow}"/>
+                      <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <TextBlock Text="本次将采集" Style="{StaticResource SectionTitle}"/>
+                        <Button Style="{StaticResource HelpIcon}"
+                                Content="产品表现汇总与响应附带的关联商品明细。查询条件、日期与采集时间一起留档。"/>
+                      </StackPanel>
+                      <Border Style="{StaticResource InsetBox}">
+                        <TextBlock x:Name="QueryPreviewText" Text="填写查询条件" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextSecondary}" FontSize="12" LineHeight="24"/>
+                      </Border>
+                    </StackPanel>
+                  </Border>
+
+                  <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                    <StackPanel>
+                      <TextBlock Text="采集进度" Style="{StaticResource SectionTitle}" Margin="0,0,0,16"/>
+                      <StackPanel Orientation="Horizontal">
+                        <Border x:Name="Step1Dot" Width="22" Height="22" CornerRadius="11" Background="{DynamicResource StepIdleBg}">
+                          <TextBlock Text="1" HorizontalAlignment="Center" FontSize="11" Foreground="{DynamicResource StepIdleFg}"/>
+                        </Border>
+                        <TextBlock x:Name="Step1Text" Text="连接数据源" Margin="10,0,0,0" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                      </StackPanel>
+                      <Border Width="1.5" Height="18" Background="{DynamicResource BorderDefault}" HorizontalAlignment="Left" Margin="10,4,0,4"/>
+                      <StackPanel Orientation="Horizontal">
+                        <Border x:Name="Step2Dot" Width="22" Height="22" CornerRadius="11" Background="{DynamicResource StepIdleBg}">
+                          <TextBlock Text="2" HorizontalAlignment="Center" FontSize="11" Foreground="{DynamicResource StepIdleFg}"/>
+                        </Border>
+                        <TextBlock x:Name="Step2Text" Text="筛选与分页采集" Margin="10,0,0,0" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                      </StackPanel>
+                      <Border Width="1.5" Height="18" Background="{DynamicResource BorderDefault}" HorizontalAlignment="Left" Margin="10,4,0,4"/>
+                      <StackPanel Orientation="Horizontal">
+                        <Border x:Name="Step3Dot" Width="22" Height="22" CornerRadius="11" Background="{DynamicResource StepIdleBg}">
+                          <TextBlock Text="3" HorizontalAlignment="Center" FontSize="11" Foreground="{DynamicResource StepIdleFg}"/>
+                        </Border>
+                        <TextBlock x:Name="Step3Text" Text="保存结果" Margin="10,0,0,0" FontSize="12" Foreground="{DynamicResource TextSecondary}"/>
+                      </StackPanel>
+                      <ProgressBar x:Name="RunProgress" IsIndeterminate="True" Visibility="Collapsed" Margin="0,16,0,0"/>
+                      <Button x:Name="ShowRunLogButton" Style="{StaticResource CompactButton}" Content="查看完整日志" Margin="0,16,0,0"/>
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+              </Grid>
+            </ScrollViewer>
+
+            <!-- Docked Action Bar -->
+            <Border Grid.Row="1" Background="{DynamicResource CanvasBg}" BorderBrush="{DynamicResource BorderSubtle}"
+                    BorderThickness="0,1,0,0" Padding="0,12,0,0" Margin="0,10,6,0">
+              <StackPanel Orientation="Horizontal">
+                <Button x:Name="RunButton" Content="开始采集" Style="{StaticResource PrimaryButton}" Width="136" Margin="0,0,10,0"/>
+                <Button x:Name="CollectScheduleButton" Content="设为定时任务"/>
+                <Button Style="{StaticResource HelpIcon}" Margin="6,0,0,0" Content="采集结果保存至本机 · JSON"/>
+              </StackPanel>
+            </Border>
+          </Grid>

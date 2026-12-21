@@ -1,0 +1,77 @@
+          <!-- Page: 连接设置 (McpView) -->
+          <ScrollViewer x:Name="McpPage" Grid.Row="1" Visibility="Collapsed"
+                        VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="0,0,6,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="800"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+              <!-- Lingxing MCP Auth Card -->
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                    <TextBlock Text="领星 MCP" FontSize="17" FontWeight="SemiBold"/>
+                    <Button Style="{StaticResource HelpIcon}"
+                            Content="同一个领星数据源，两种采集通道。MCP 使用这里保存的独立授权直接取数，不依赖浏览器登录。"/>
+                  </StackPanel>
+
+                  <TextBlock Text="服务地址" Style="{StaticResource Label}"/>
+                  <TextBox x:Name="McpUrlBox" Height="40"/>
+
+                  <Grid Margin="0,16,0,16">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="16"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="认证头" Style="{StaticResource Label}"/>
+                      <ComboBox x:Name="McpHeaderBox"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                      <TextBlock Text="连接方式" Style="{StaticResource Label}"/>
+                      <ComboBox x:Name="McpTransportBox"/>
+                    </StackPanel>
+                  </Grid>
+
+                  <StackPanel Orientation="Horizontal" Margin="0,0,0,7">
+                    <TextBlock Text="密钥（保存后不回显）" Foreground="{DynamicResource TextMuted}" FontSize="12"/>
+                    <Button Style="{StaticResource HelpIcon}"
+                            Content="Windows 密钥由当前用户的系统保护机制加密保存。更新或导入连接不会改动已保存任务的采集通道。"/>
+                  </StackPanel>
+                  <PasswordBox x:Name="McpKeyBox" Height="40"/>
+
+                  <Border Style="{StaticResource InsetBox}" Margin="0,12,0,16" Padding="12,9">
+                    <TextBlock x:Name="McpSavedText" Foreground="{DynamicResource TextMuted}" FontSize="12" TextWrapping="Wrap"/>
+                  </Border>
+
+                  <WrapPanel>
+                    <Button x:Name="McpSaveButton" Content="保存连接" Style="{StaticResource PrimaryButton}" Margin="0,0,10,8"/>
+                    <Button x:Name="McpImportButton" Content="从 Codex 导入" Margin="0,0,10,8"/>
+                    <Button x:Name="McpTestButton" Content="测试已保存连接" Margin="0,0,10,8"/>
+                    <Button x:Name="LoadScopeButton" Content="加载授权国家与店铺" Margin="0,0,0,8"/>
+                  </WrapPanel>
+
+                  <TextBlock x:Name="ScopeNotice" Foreground="{DynamicResource TextMuted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                  <TextBlock x:Name="McpNotice" Foreground="{DynamicResource AccentBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                </StackPanel>
+              </Border>
+
+              <!-- Browser Channel Card -->
+              <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" x:Name="BrowserCollectButton" Content="使用浏览器采集" VerticalAlignment="Center"/>
+                  <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="浏览器采集" FontSize="15" FontWeight="SemiBold"/>
+                      <Button Style="{StaticResource HelpIcon}"
+                              Content="使用专用 Chrome 登录领星，按查询条件读取产品表现。登录失效时，从一次手动采集重新登录，登录态保存在本机。"/>
+                    </StackPanel>
+                    <TextBlock Text="复用专用 Chrome 会话登录领星并读取产品表现" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="0,5,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+              </StackPanel>
+            </Grid>
+          </ScrollViewer>

@@ -95,7 +95,7 @@ namespace ProductDiagnosis
     internal sealed class LaunchOptions
     {
         internal bool SelfTest, SmokeTest, CollectOnce;
-        internal string Preview, TestReport, StartPage = "auto";
+        internal string Preview, TestReport, StartPage = "auto", Theme;
         internal bool IsTest { get { return SelfTest || SmokeTest || CollectOnce; } }
         internal static LaunchOptions Parse(string[] args)
         {
@@ -110,6 +110,7 @@ namespace ProductDiagnosis
                     case "--preview": if (index + 1 < args.Length) options.Preview = args[++index]; break;
                     case "--test-report": if (index + 1 < args.Length) options.TestReport = args[++index]; break;
                     case "--start-page": if (index + 1 < args.Length) options.StartPage = args[++index]; break;
+                    case "--theme": if (index + 1 < args.Length) options.Theme = args[++index]; break;
                 }
             }
             return options;
@@ -132,12 +133,16 @@ namespace ProductDiagnosis
         private readonly string[] typeLabels = { "ASIN", "父 ASIN", "SKU", "MSKU", "FNSKU", "SPU", "品名" };
         private readonly string[] typeValues = { "asin", "parent_asin", "sku", "msku", "fnsku", "spu", "name" };
         private string initialPage;
+        private string lastStatusText = "就绪";
+        private bool lastStatusIsError;
+        private int lastStageNumber;
 
         internal NativeWindow(string directory, LaunchOptions launch)
         {
             root = directory;
             resultsDirectory = Path.Combine(root, "results");
             options = launch;
+            ThemeManager.Initialize(launch.Theme ?? ThemeManager.DefaultTheme);
             var assembly = Assembly.GetExecutingAssembly();
             using (Stream resource = assembly.GetManifestResourceStream("ProductDiagnosis.launcher.xaml"))
             {
@@ -285,7 +290,26 @@ namespace ProductDiagnosis
 
         private void SetText(string name, string text) { Get<TextBlock>(name).Text = text; }
         private static Brush Color(string color) { return (Brush)new BrushConverter().ConvertFromString(color); }
-        private void Status(string text, string color = "#63D8E6") { SetText("StatusText", text); Get<System.Windows.Shapes.Ellipse>("StatusDot").Fill = Color(color); }
+        private void Status(string text, string color = null)
+        {
+            bool isError = color != null && (color.IndexOf("F3", StringComparison.OrdinalIgnoreCase) >= 0 || color.IndexOf("ED", StringComparison.OrdinalIgnoreCase) >= 0 || color == "error");
+            lastStatusText = text;
+            lastStatusIsError = isError;
+            SetText("StatusText", text);
+            var accent = ThemeManager.Brush(isError ? "DangerBrush" : "AccentBrush");
+            var pillBg = ThemeManager.Brush(isError ? "DangerSoftBg" : "AccentSoftBg");
+            var pillBorder = ThemeManager.Brush(isError ? "DangerBrush" : "AccentBorderBrush");
+            Get<System.Windows.Shapes.Ellipse>("StatusDot").Fill = accent;
+            Get<TextBlock>("StatusText").Foreground = accent;
+            var pill = Window.FindName("StatusPill") as Border;
+            if (pill != null) { pill.Background = pillBg; pill.BorderBrush = pillBorder; }
+        }
+        private void RefreshThemeVisuals()
+        {
+            Status(lastStatusText, lastStatusIsError ? "error" : null);
+            Stage(lastStageNumber);
+            UpdateTaskInspector();
+        }
         private void Notice(string text) { SetText("FormNotice", text); Get<TextBlock>("FormNotice").Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed; }
         private void AddLog(string text) { Get<TextBox>("LogBox").AppendText(text + Environment.NewLine); Get<TextBox>("LogBox").ScrollToEnd(); }
         internal void ShowError(Exception error) { Status("操作未完成", "#F3A38F"); AddLog(error.Message); ShowPage("logs"); }
@@ -299,7 +323,7 @@ namespace ProductDiagnosis
                 case "results": panel = "ResultsPage"; nav = "NavResults"; heading = "采集结果"; subtitle = "每次采集，都有清楚的来源与数据范围。"; break;
                 case "history": panel = "HistoryPage"; nav = "NavHistory"; heading = "历史结果"; subtitle = "本机保存的采集批次，随时打开并核对。"; break;
                 case "logs": panel = "LogsPage"; nav = "NavLogs"; heading = "运行日志"; subtitle = "查看本次采集进度与错误信息"; break;
-                case "automation": panel = "AutomationPage"; nav = "NavAutomation"; heading = "采集任务"; subtitle = "让重复查询，按计划完成。"; break;
+                case "automation": panel = "AutomationPage"; nav = "NavAutomation"; heading = "采集自动化"; subtitle = "让重复查询，按计划完成。"; break;
                 case "mcp": panel = "McpPage"; nav = "NavMcp"; heading = "连接设置"; subtitle = "同一个数据源，两种采集方式。"; break;
                 case "settings": panel = "SettingsPage"; nav = "NavSettings"; heading = "设置"; subtitle = "管理采集统计口径与窗口后台运行。"; break;
                 case "monitor": panel = "MonitorPage"; nav = "NavMonitor"; heading = "监控与提醒"; subtitle = "关注 FBA 可售库存与售后站内信，按设置的周期静默检查。"; break;
@@ -316,7 +340,15 @@ namespace ProductDiagnosis
 
         private void Stage(int number)
         {
-            for (int index = 1; index <= 3; index++) Get<Border>("Step" + index + "Dot").Background = Color(index <= number ? "#285C65" : "#2B2E33");
+            lastStageNumber = number;
+            for (int index = 1; index <= 3; index++)
+            {
+                bool active = index <= number;
+                var dot = Get<Border>("Step" + index + "Dot");
+                dot.Background = ThemeManager.Brush(active ? "StepDoneBg" : "StepIdleBg");
+                var label = dot.Child as TextBlock;
+                if (label != null) label.Foreground = ThemeManager.Brush(active ? "StepDoneFg" : "StepIdleFg");
+            }
         }
 
         private void FillInputs(object summary)
@@ -559,7 +591,7 @@ namespace ProductDiagnosis
                     }
                 }
                 catch (Exception error) { TestFailure = error.ToString(); }
-                if (options.SmokeTest || TestFailure != null) Window.Close();
+                if (options.SmokeTest || (options.Preview != null && !options.CollectOnce) || TestFailure != null) Window.Close();
             };
             timer.Start();
         }
