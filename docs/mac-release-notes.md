@@ -1,7 +1,7 @@
-macOS 商品诊断应用 v1.3.0，支持 macOS 13 Ventura 或以上。
+PulsarFetch v1.5.4 macOS 版，支持 macOS 13 Ventura 或以上。
 
-- Apple 芯片（M 系列）下载 `mac-arm64.zip`；Intel Mac 下载 `mac-x64.zip`。
-- 解压后把 `Lingxing Search.app` 拖入「应用程序」，双击启动。
+- Apple 芯片（M 系列）下载 `PulsarFetch-1.5.4-mac-arm64.zip`；Intel Mac 下载 `PulsarFetch-1.5.4-mac-x64.zip`。
+- 解压后把 `PulsarFetch.app` 拖入「应用程序」，双击启动。
 - 内置运行时，无需自行安装 Node、Python 或 .NET；需要安装 Google Chrome。
 - 深色背景、蓝色强调色、侧栏导航、采集条件、结果卡片、关联 MSKU、历史与日志。
 - 第一次采集在专用 Chrome 中自行登录领星；登录状态和结果存储在用户数据目录，可在应用中点击「打开数据目录」。

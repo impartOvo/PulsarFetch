@@ -39,7 +39,12 @@ PulsarFetch 将商品查询变成可重复运行的采集任务：选定商品�
 
 采集内容为领星「产品表现」的所选期间汇总，字段取决于账号权限与实际响应。应用负责采集、展示和留档，经营分析由使用者或接收文件的 AI 完成。[查看数据口径 →](docs/data-format.md)
 
-## v1.5.3 · 竞品详情采集与桌面体验
+## v1.5.4 · 竞品采集与工作台优化
+
+- 德国站竞品采集支持指定邮编，续采沿用原邮编。优化价格和币种解析、采集进度及提示。
+- Windows 优化历史结果和托盘退出保护，版本号与程序版本一致。
+
+### v1.5.3 功能延续
 
 - **Windows 上新品**可选择 Top 50 或 Top 100。遇到限流或验证时保存进度，符合条件的批次可在「继续采集」中复用榜单和已成功的详情。需要验证时，请在弹出的 Chrome 中手动完成。
 - **详情导出**在 `pdp.tsv` 中分别记录榜单 ASIN 和实际详情 ASIN，增加商品要点、普通描述与 A+ 摘录，方便识别关联变体。
@@ -54,13 +59,13 @@ PulsarFetch 将商品查询变成可重复运行的采集任务：选定商品�
 
 ## 下载安装
 
-| 平台 | v1.5.3 安装包 | 启动方式 |
+| 平台 | v1.5.4 安装包 | 启动方式 |
 | :--- | :--- | :--- |
-| Windows x64 | [下载 ZIP](https://github.com/impartOvo/PulsarFetch/releases/download/v1.5.3/PulsarFetch-1.5.3-windows-x64.zip) | 完整解压后运行 `PulsarFetch.exe` |
-| macOS · Apple 芯片 | [下载 ARM64 ZIP](https://github.com/impartOvo/PulsarFetch/releases/download/v1.5.3/PulsarFetch-1.5.3-mac-arm64.zip) | 将 `PulsarFetch.app` 放到固定位置后打开 |
-| macOS · Intel | [下载 x64 ZIP](https://github.com/impartOvo/PulsarFetch/releases/download/v1.5.3/PulsarFetch-1.5.3-mac-x64.zip) | 将 `PulsarFetch.app` 放到固定位置后打开 |
+| Windows x64 | [下载 ZIP](https://github.com/impartOvo/PulsarFetch/releases/download/v1.5.4/PulsarFetch-1.5.4-windows-x64.zip) | 完整解压后运行 `PulsarFetch.exe` |
+| macOS · Apple 芯片 | [查看 ARM64 发布资产](https://github.com/impartOvo/PulsarFetch/releases/tag/v1.5.4) | 将 `PulsarFetch.app` 放到固定位置后打开 |
+| macOS · Intel | [查看 Intel 发布资产](https://github.com/impartOvo/PulsarFetch/releases/tag/v1.5.4) | 将 `PulsarFetch.app` 放到固定位置后打开 |
 
-[v1.5.3 发布页与 SHA256 校验文件](https://github.com/impartOvo/PulsarFetch/releases/tag/v1.5.3) · [更新记录](docs/release-notes.md)
+[v1.5.4 发布页与 SHA256 校验文件](https://github.com/impartOvo/PulsarFetch/releases/tag/v1.5.4) · [更新记录](docs/release-notes.md)
 
 Windows 需要 .NET Framework 4.8 / 4.8.1；Mac 需要 macOS 13 或以上。安装包包含运行时，无需另外安装 Node.js 或 Python。**浏览器通道**另需安装 Google Chrome；MCP 通道使用领星提供的服务地址和授权。
 
@@ -260,7 +265,7 @@ npm run mac:pack -- --arm64 --dir
 
 </details>
 
-公共逻辑有 **64 项回归测试**；发布工作流分别构建 Windows x64、Mac ARM64 和 Mac x64，并验证原生界面及解压后的应用，通过后统一上传安装包与 SHA256 校验文件。云端测试使用合成数据，Mac 真实账号采集、系统定时和通知权限仍需实机验证。
+公共逻辑包含自动化回归测试；发布工作流分别构建 Windows x64、Mac ARM64 和 Mac x64，并验证原生界面及解压后的应用，通过后上传安装包与 SHA256 校验文件。若 macOS 构建未通过，本次仅提供 Windows 包。云端测试使用合成数据，Mac 真实账号采集、系统定时和通知权限仍需实机验证。
 
 ## 文档与支持
 

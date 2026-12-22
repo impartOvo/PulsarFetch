@@ -6,14 +6,20 @@
             </Grid.RowDefinitions>
 
             <!-- Segmented View Tabs -->
-            <Border Background="{DynamicResource InsetBg}" BorderBrush="{DynamicResource BorderSubtle}"
-                    BorderThickness="1" CornerRadius="8" Padding="3" HorizontalAlignment="Left" Margin="0,0,0,14">
-              <StackPanel Orientation="Horizontal">
-                <RadioButton x:Name="ResultRecordsTab" GroupName="ResultTabs" Style="{StaticResource TabButton}" Content="商品数据" IsChecked="True"/>
-                <RadioButton x:Name="ResultInfoTab" GroupName="ResultTabs" Style="{StaticResource TabButton}" Content="采集信息"/>
-                <RadioButton x:Name="ResultJsonTab" GroupName="ResultTabs" Style="{StaticResource TabButton}" Content="原始 JSON" Margin="0"/>
+            <DockPanel Margin="0,0,0,14">
+              <StackPanel x:Name="ResultJsonBar" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                <TextBlock x:Name="ResultJsonNotice" Foreground="{DynamicResource AccentBrush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <Button x:Name="OpenFullJsonButton" Style="{StaticResource CompactButton}" Content="打开完整 JSON"/>
               </StackPanel>
-            </Border>
+              <Border Background="{DynamicResource InsetBg}" BorderBrush="{DynamicResource BorderSubtle}"
+                      BorderThickness="1" CornerRadius="8" Padding="3" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal">
+                  <RadioButton x:Name="ResultRecordsTab" GroupName="ResultTabs" Style="{StaticResource TabButton}" Content="商品数据" IsChecked="True"/>
+                  <RadioButton x:Name="ResultInfoTab" GroupName="ResultTabs" Style="{StaticResource TabButton}" Content="采集信息"/>
+                  <RadioButton x:Name="ResultJsonTab" GroupName="ResultTabs" Style="{StaticResource TabButton}" Content="原始 JSON" Margin="0"/>
+                </StackPanel>
+              </Border>
+            </DockPanel>
 
             <!-- Info Tab -->
             <TextBox x:Name="ResultInfoBox" Grid.Row="1" Visibility="Collapsed" IsReadOnly="True"

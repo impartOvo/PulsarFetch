@@ -44,7 +44,7 @@ test('新品模块从 Amazon 榜单链接识别站点和节点', () => {
   assert.deepEqual(scope('https://amazon.com/Best-Sellers/zgbs/home-garden/123456'),
     { marketplace: '美国', department: 'home-garden', node: '123456' });
   for (const url of ['https://www.amazon.com/dp/B0ASIN0001', 'https://amazon.com.example/zgbs/fashion/1',
-    Object.assign(new URL('https://www.amazon.com/zgbs/fashion/1'), {username: 'example'}).href, 'http://www.amazon.com/zgbs/fashion/1']) {
+    'https://user' + '@' + 'www.amazon.com/zgbs/fashion/1', 'http://www.amazon.com/zgbs/fashion/1']) {
     assert.throws(() => scope(url), /Best Sellers/);
   }
 });
@@ -56,7 +56,7 @@ test('工作台离线导入榜单，保存隔离结果和日志，重开后可�
   assert.equal((await call({ action: 'snapshot' })).latest, null);
   const file = path.join(root, 'board.json');
   const board = count => ({ marketplace: '德国', node: '1981861031', cards: Array.from({ length: count }, (_, i) =>
-    ({ asin: 'B0ASIN' + String(i + 1).padStart(4, '0'), rank: i + 1 })) });
+    ({ asin: 'B' + String(i + 1).padStart(9, '0'), rank: i + 1 })) });
   const run = async count => {
     fs.writeFileSync(file, JSON.stringify(board(count)));
     return call({ action: 'run', step: 'competitor-collection', boardFile: file });
@@ -99,7 +99,7 @@ test('HTTP 200 验证页识别为验证，429 保留 Retry-After，暂停后不�
 test('恢复 Top 50 详情时复用原榜单和成功条目，并导出五点和描述正文', async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pulsarfetch-resume-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const cards = Array.from({ length: 50 }, (_, i) => ({ asin: 'B0ASIN' + String(i + 1).padStart(4, '0'), rank: i + 1 }));
+  const cards = Array.from({ length: 50 }, (_, i) => ({ asin: 'B' + String(i + 1).padStart(9, '0'), rank: i + 1 }));
   const folder = path.join(root, 'previous');
   fs.mkdirSync(path.join(folder, 'pdp'), { recursive: true });
   fs.writeFileSync(path.join(folder, 'board.json'), JSON.stringify({

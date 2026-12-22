@@ -10,6 +10,7 @@ const workspace = require('../workspace.cjs');
 const monitoring = require('../monitoring/cli.cjs');
 const { safeError } = require('../mcp/settings.cjs');
 const preferences = require('./preferences.cjs');
+const { version: packageVersion } = require('../package.json');
 
 const monitorTick = process.argv.includes('--monitor-tick');
 const smoke = !monitorTick && process.argv.includes('--smoke-test');
@@ -166,7 +167,7 @@ function registerIPC() {
     catch (error) { appPreferences = previous; updateTray(); throw error; }
   });
   ipcMain.handle('feature', async (_, packet) => {
-    if (packet?.module === 'listing' && packet.request?.action === 'run') return runListing(packet.request);
+    if (packet?.module === 'listing' && ['run', 'resume'].includes(packet.request?.action)) return runListing(packet.request);
     const run = packet?.module === 'inspection' && ['run', 'retry'].includes(packet.request?.action);
     if (!run) return workspace.execute(packet, dataRoot());
     if (inspectionActive) throw new Error('本窗口已有巡检正在运行。');
@@ -200,7 +201,7 @@ function registerIPC() {
     const file = path.join(dataRoot(), '.private', 'automation', 'logs', id + '.log');
     return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '这次运行尚无日志。';
   });
-  ipcMain.handle('app-state', () => ({ history: reports.history(resultRoot()), running: !!child, status: stage, logs, dataRoot: dataRoot(), countries: reports.COUNTRIES }));
+  ipcMain.handle('app-state', () => ({ history: reports.history(resultRoot()), running: !!child, status: stage, logs, dataRoot: dataRoot(), countries: reports.COUNTRIES, version: packageVersion }));
   ipcMain.handle('read-result', (_, name) => { lastBundle = reports.readBundle(resultRoot(), name); return lastBundle; });
   ipcMain.handle('collect', (_, input) => {
     if (child) throw new Error('已有采集任务正在运行');
@@ -332,8 +333,7 @@ async function runSmoke() {
     if (document.querySelectorAll('#a-tasks tr[data-id]').length !== 1 || document.querySelector('#a-detail-name').textContent !== task.name) throw new Error('停用任务与详情错误');
     document.querySelector('[data-task-filter="all"]').click();
     document.querySelector('#a-detail-edit').click();
-    await waitForAutomation(() => !document.querySelector('#a-editor').hidden &&
-      document.querySelector('#a-value').value === task.value, '任务详情编辑失败');
+    if (document.querySelector('#a-editor').hidden || document.querySelector('#a-value').value !== task.value) throw new Error('任务详情编辑失败');
     const firstRow = document.querySelector('#a-tasks tr');
     const refresh = automationRequest();
     if (document.querySelector('#a-save').disabled || document.querySelector('#a-schedule').disabled || document.querySelector('#a-run-all').disabled) throw new Error('后台刷新禁用了按钮');

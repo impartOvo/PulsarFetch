@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { collect, markets } = require('./amazon-top100-collect.cjs');
+const { plan } = require('./delivery.cjs');
 
 const step = 'competitor-collection';
 const runsRoot = root => path.join(root, '.private', 'listing', 'runs');
@@ -78,6 +79,8 @@ async function execute(request, root) {
     if (!['50', '100'].includes(boardLimit)) throw new Error('榜单范围须为 Top 50 或 Top 100。');
     if (Number(limit) > Number(boardLimit)) throw new Error('详情页数量不能超过榜单范围。');
     if (request.authorizedOnline !== true) throw new Error('请从新品栏目启动在线采集。');
+    const delivery = plan(selection.marketplace, request.postalCode);
+    if (delivery.postalCode) args.push('--postal-code', delivery.postalCode);
     args.push('--authorized-online', '--marketplace', selection.marketplace, '--department',
       selection.department, '--node', selection.node, '--pages', boardLimit === '50' ? '1' : '1,2', '--pdp-limit', limit);
     if (request.visibleBrowser === true) args.push('--visible-browser');

@@ -170,7 +170,7 @@ namespace ProductDiagnosis
         }
         private void ExitFromTray()
         {
-            if (inspectionRunning || collector != null && !collector.HasExited) RestoreFromTray();
+            if (inspectionRunning || listingRunning || (collector != null && !collector.HasExited)) RestoreFromTray();
             exitRequested = true; Window.Close(); exitRequested = false;
         }
         private void WireSettingsEvents()
@@ -228,6 +228,30 @@ namespace ProductDiagnosis
             var closing = new System.ComponentModel.CancelEventArgs();
             Require(TryHideToTray(closing) && closing.Cancel && !Window.IsVisible && !Window.ShowInTaskbar, "关闭窗口未被接管到托盘。");
             Require(!automationTimer.IsEnabled && !featureTimer.IsEnabled, "托盘隐藏后仍在轮询。");
+            listingRunning = true;
+            try
+            {
+                SetText("ListingNotice", "");
+                ExitFromTray();
+                Require(Window.IsVisible && Window.ShowInTaskbar, "竞品采集中托盘退出未恢复主窗口。");
+                Require(Get<UIElement>("ListingPage").IsVisible && Get<TextBlock>("ListingNotice").Text.Contains("竞品采集正在运行"),
+                    "竞品采集中托盘退出未切换到上新品页或缺少运行提示。");
+                Require(!exitRequested && automationTimer.IsEnabled && featureTimer.IsEnabled, "竞品采集中托盘退出后状态未恢复。");
+            }
+            finally { listingRunning = false; SetText("ListingNotice", ""); }
+            ShowPage("settings");
+            var hideAgain = new System.ComponentModel.CancelEventArgs();
+            Require(TryHideToTray(hideAgain) && hideAgain.Cancel && !Window.IsVisible, "再次隐藏到托盘失败。");
+            bool idleExitAllowed = false;
+            System.ComponentModel.CancelEventHandler idleExitProbe = delegate(object sender, System.ComponentModel.CancelEventArgs e)
+            {
+                idleExitAllowed = !e.Cancel;
+                e.Cancel = true;
+            };
+            Window.Closing += idleExitProbe;
+            try { ExitFromTray(); }
+            finally { Window.Closing -= idleExitProbe; }
+            Require(idleExitAllowed && !exitRequested, "空闲时托盘退出不应被拦截。");
             RestoreFromTray(); Require(Window.IsVisible && Window.ShowInTaskbar, "托盘窗口恢复失败。");
             Require(automationTimer.IsEnabled && featureTimer.IsEnabled, "恢复窗口后没有恢复刷新。");
             exitRequested = true; Require(!TryHideToTray(new System.ComponentModel.CancelEventArgs()), "显式退出不应再次隐藏窗口。"); exitRequested = false;

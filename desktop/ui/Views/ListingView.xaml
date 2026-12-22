@@ -5,7 +5,7 @@
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="16"/>
-                <ColumnDefinition Width="360"/>
+                <ColumnDefinition Width="380"/>
               </Grid.ColumnDefinitions>
 
               <!-- Left: Competitor Listing Collector Form -->
@@ -42,6 +42,15 @@
                       <TextBox x:Name="ListingLimit" Text="30" MaxLength="3" AutomationProperties.Name="详情页数量"/>
                     </StackPanel>
                   </Grid>
+
+                  <StackPanel Margin="0,16,0,0">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,7">
+                      <TextBlock Text="配送邮编（可选）" Foreground="{DynamicResource TextMuted}" FontSize="12"/>
+                      <Button Style="{StaticResource HelpIcon}" Content="留空由后端按站点默认邮编处理；保留前导零与字母。继续采集锁定原任务配置，离线导入榜单不设置地址。"/>
+                    </StackPanel>
+                    <TextBox x:Name="ListingPostalCode" MaxLength="32" AutomationProperties.Name="配送邮编（可选）"
+                             ToolTip="可选目标配送邮编（留空由后端按站点决定；继续采集锁定原配置）"/>
+                  </StackPanel>
 
                   <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
                     <CheckBox x:Name="ListingVisibleBrowser" Style="{StaticResource ToggleSwitch}" Content="显示 Chrome 窗口"/>

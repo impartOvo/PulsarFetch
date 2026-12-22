@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -10,6 +11,7 @@ namespace ProductDiagnosis
 {
     internal sealed partial class NativeWindow
     {
+        internal const int MaxPreviewBytes = 256 * 1024;
         private bool updatingDates;
         private List<AutomationTaskRow> workbenchTasks = new List<AutomationTaskRow>();
 
@@ -61,6 +63,7 @@ namespace ProductDiagnosis
             Get<RadioButton>("ResultRecordsTab").Checked += delegate { ShowResultTab("records"); };
             Get<RadioButton>("ResultInfoTab").Checked += delegate { ShowResultTab("info"); };
             Get<RadioButton>("ResultJsonTab").Checked += delegate { ShowResultTab("json"); };
+            Click("OpenFullJsonButton", () => { if (current != null && File.Exists(current.DataPath)) ShellOpen(current.DataPath); });
         }
 
         private void RevealAutomationEditor()
@@ -163,11 +166,108 @@ namespace ProductDiagnosis
             SetText("AutoDetailError", ReportData.TextAt(run, "error"));
         }
 
+        internal static string FormatByteSize(long bytes)
+        {
+            if (bytes < 1024) return bytes.ToString(CultureInfo.InvariantCulture) + " B";
+            if (bytes < 1024 * 1024) return (bytes / 1024.0).ToString("0.0", CultureInfo.InvariantCulture) + " KiB";
+            return (bytes / (1024.0 * 1024.0)).ToString("0.00", CultureInfo.InvariantCulture) + " MiB";
+        }
+
+        internal static int FindUtf8SafeEnd(byte[] buffer, int start, int end)
+        {
+            if (end <= start) return start;
+            if ((buffer[end - 1] & 0x80) == 0) return end;
+            int lead = end - 1;
+            while (lead >= start && (end - 1 - lead) < 4 && (buffer[lead] & 0xC0) == 0x80) lead--;
+            if (lead < start) return start;
+            byte head = buffer[lead];
+            if ((head & 0xC0) == 0x80) return lead;
+            int expected = (head & 0xE0) == 0xC0 ? 2 : (head & 0xF0) == 0xE0 ? 3 : (head & 0xF8) == 0xF0 ? 4 : 0;
+            if (expected == 0) return lead;
+            int available = end - lead;
+            if (available < expected) return lead;
+            return available == expected ? end : lead + expected;
+        }
+
+        internal static int FindUtf8SafeStart(byte[] buffer, int start, int end)
+        {
+            int index = start;
+            while (index < end && (buffer[index] & 0xC0) == 0x80) index++;
+            return index;
+        }
+
+        internal static string ReadUtf8HeadPreview(string path, int maxBytes, out long totalBytes, out bool truncated)
+        {
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            {
+                totalBytes = stream.Length;
+                byte[] buffer = new byte[maxBytes + 1];
+                int read = 0;
+                while (read < buffer.Length)
+                {
+                    int chunk = stream.Read(buffer, read, buffer.Length - read);
+                    if (chunk <= 0) break;
+                    read += chunk;
+                }
+                int start = (read >= 3 && buffer[0] == 0xEF && buffer[1] == 0xBB && buffer[2] == 0xBF) ? 3 : 0;
+                truncated = read > maxBytes || totalBytes > maxBytes;
+                int limit = truncated ? Math.Min(read, maxBytes) : read;
+                int safeEnd = truncated ? FindUtf8SafeEnd(buffer, start, limit) : limit;
+                return new UTF8Encoding(false, false).GetString(buffer, start, Math.Max(0, safeEnd - start));
+            }
+        }
+
+        internal static string ReadUtf8TailPreview(string path, int maxBytes, out long totalBytes, out bool truncated)
+        {
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            {
+                totalBytes = stream.Length;
+                if (totalBytes <= maxBytes)
+                {
+                    truncated = false;
+                    int length = (int)totalBytes;
+                    byte[] all = new byte[length];
+                    int read = 0;
+                    while (read < length)
+                    {
+                        int chunk = stream.Read(all, read, length - read);
+                        if (chunk <= 0) break;
+                        read += chunk;
+                    }
+                    int start = (read >= 3 && all[0] == 0xEF && all[1] == 0xBB && all[2] == 0xBF) ? 3 : 0;
+                    return new UTF8Encoding(false, false).GetString(all, start, Math.Max(0, read - start));
+                }
+                truncated = true;
+                stream.Seek(totalBytes - maxBytes, SeekOrigin.Begin);
+                byte[] buffer = new byte[maxBytes];
+                int count = 0;
+                while (count < maxBytes)
+                {
+                    int chunk = stream.Read(buffer, count, maxBytes - count);
+                    if (chunk <= 0) break;
+                    count += chunk;
+                }
+                int safeStart = FindUtf8SafeStart(buffer, 0, count);
+                return new UTF8Encoding(false, false).GetString(buffer, safeStart, Math.Max(0, count - safeStart));
+            }
+        }
+
         private void OpenAutomationLog(string id)
         {
             if (id.Length == 0 || Path.GetFileName(id) != id) return;
             string file = Path.Combine(automationDataRoot, ".private", "automation", "logs", id + ".log");
-            Get<TextBox>("LogBox").Text = File.Exists(file) ? File.ReadAllText(file) : "这次运行尚无日志。";
+            if (!File.Exists(file))
+            {
+                Get<TextBox>("LogBox").Text = "这次运行尚无日志。";
+            }
+            else
+            {
+                long totalBytes; bool truncated;
+                string preview = ReadUtf8TailPreview(file, MaxPreviewBytes, out totalBytes, out truncated);
+                Get<TextBox>("LogBox").Text = truncated
+                    ? "[日志较长，界面仅展示末尾 256 KiB（完整文件 " + FormatByteSize(totalBytes) + "），原日志文件已完整保留：" + file + "]" + Environment.NewLine + preview
+                    : preview;
+            }
             ShowPage("logs");
         }
 
@@ -177,7 +277,34 @@ namespace ProductDiagnosis
             Get<UIElement>("EmptyResults").Visibility = tab == "records" && (current == null || current.Rows.Count == 0) ? Visibility.Visible : Visibility.Collapsed;
             Get<UIElement>("ResultInfoBox").Visibility = tab == "info" ? Visibility.Visible : Visibility.Collapsed;
             Get<UIElement>("ResultJsonBox").Visibility = tab == "json" ? Visibility.Visible : Visibility.Collapsed;
-            if (tab == "json") Get<TextBox>("ResultJsonBox").Text = current == null ? "还没有采集结果。" : File.ReadAllText(current.DataPath);
+            bool hasFile = current != null && !string.IsNullOrEmpty(current.DataPath) && File.Exists(current.DataPath);
+            Get<UIElement>("ResultJsonBar").Visibility = tab == "json" && current != null ? Visibility.Visible : Visibility.Collapsed;
+            Get<Button>("OpenFullJsonButton").IsEnabled = hasFile;
+            if (tab == "json")
+            {
+                if (current == null)
+                {
+                    SetText("ResultJsonNotice", "");
+                    Get<TextBox>("ResultJsonBox").Text = "还没有采集结果。";
+                }
+                else
+                {
+                    long totalBytes; bool truncated;
+                    string preview = ReadUtf8HeadPreview(current.DataPath, MaxPreviewBytes, out totalBytes, out truncated);
+                    if (truncated)
+                    {
+                        string notice = "已截取前 256 KiB 预览（完整文件 " + FormatByteSize(totalBytes) + "）";
+                        SetText("ResultJsonNotice", notice);
+                        Get<TextBox>("ResultJsonBox").Text = preview + Environment.NewLine + Environment.NewLine +
+                            "// [预览已截断：" + notice + "，请点击右上角“打开完整 JSON”查看原文件]";
+                    }
+                    else
+                    {
+                        SetText("ResultJsonNotice", "");
+                        Get<TextBox>("ResultJsonBox").Text = preview;
+                    }
+                }
+            }
         }
 
         private void UpdateResultInformation()
@@ -191,6 +318,8 @@ namespace ProductDiagnosis
                 "\n\n采集时间  " + AutomationTime(ReportData.TextAt(summary, "fetchedAt")) +
                 "\n\n采集通道  " + (ReportData.TextAt(summary, "method") == "mcp" ? "MCP" : "浏览器") + "\n\n统计币种  " + (currency.Length > 0 ? currency : "见记录字段") +
                 "\n\n商品记录  " + current.Rows.Count + "\n\n结果文件  " + current.SummaryPath + "\n\n数据文件  " + current.DataPath;
+            Get<TextBox>("ResultJsonBox").Clear();
+            SetText("ResultJsonNotice", "");
             Get<RadioButton>("ResultRecordsTab").IsChecked = true; ShowResultTab("records");
         }
     }

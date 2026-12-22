@@ -177,8 +177,22 @@ namespace ProductDiagnosis
             return control;
         }
 
+        private static string CurrentAppVersionLabel()
+        {
+            var assembly = Assembly.GetExecutingAssembly();
+            var info = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>();
+            string raw = info != null && !string.IsNullOrWhiteSpace(info.InformationalVersion)
+                ? info.InformationalVersion.Trim()
+                : assembly.GetName().Version.ToString(3);
+            int metadata = raw.IndexOf('+');
+            if (metadata > 0) raw = raw.Substring(0, metadata);
+            return raw.StartsWith("v", StringComparison.OrdinalIgnoreCase) ? raw : "v" + raw;
+        }
+
         private void InitializeControls()
         {
+            var versionLabel = Window.FindName("BrandVersionText") as TextBlock;
+            if (versionLabel != null) versionLabel.Text = CurrentAppVersionLabel();
             Get<ComboBox>("TypeBox").ItemsSource = typeLabels;
             Get<ComboBox>("TypeBox").SelectedIndex = 0;
             Get<ComboBox>("MatchBox").ItemsSource = new[] { "模糊", "精确" };
@@ -280,6 +294,8 @@ namespace ProductDiagnosis
             Get<ComboBox>("ResultRowBox").ItemsSource = null;
             Get<DataGrid>("VariantGrid").ItemsSource = null;
             Get<TextBox>("ResultInfoBox").Clear(); Get<TextBox>("ResultJsonBox").Clear();
+            SetText("ResultJsonNotice", "");
+            Get<UIElement>("ResultJsonBar").Visibility = Visibility.Collapsed;
             Get<RadioButton>("ResultRecordsTab").IsChecked = true;
             Get<UIElement>("ResultScroll").Visibility = Visibility.Collapsed;
             Get<UIElement>("EmptyResults").Visibility = Visibility.Visible;
@@ -310,8 +326,36 @@ namespace ProductDiagnosis
             Stage(lastStageNumber);
             UpdateTaskInspector();
         }
+        private const int MaxUiLogChars = 131072;
+        private const int TrimUiLogTriggerChars = 147456;
+        private const int KeepUiLogChars = 114688;
+        private const string UiLogTrimHeader = "[较早界面日志已裁剪，完整输出已保存在本地日志文件]";
+
+        private static string TrimUiLogTail(string combined, int keepChars)
+        {
+            if (combined.Length <= keepChars) return combined;
+            int cut = combined.Length - keepChars;
+            if (cut < combined.Length && char.IsLowSurrogate(combined[cut])) cut++;
+            int nextNewline = combined.IndexOf('\n', cut, Math.Min(512, combined.Length - cut));
+            if (nextNewline >= 0 && nextNewline + 1 < combined.Length) cut = nextNewline + 1;
+            return UiLogTrimHeader + Environment.NewLine + combined.Substring(cut);
+        }
+
         private void Notice(string text) { SetText("FormNotice", text); Get<TextBlock>("FormNotice").Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed; }
-        private void AddLog(string text) { Get<TextBox>("LogBox").AppendText(text + Environment.NewLine); Get<TextBox>("LogBox").ScrollToEnd(); }
+        private void AddLog(string text)
+        {
+            var box = Get<TextBox>("LogBox");
+            string chunk = (text ?? "") + Environment.NewLine;
+            if (chunk.Length > MaxUiLogChars || box.Text.Length + chunk.Length > TrimUiLogTriggerChars)
+            {
+                box.Text = TrimUiLogTail(box.Text + chunk, KeepUiLogChars);
+            }
+            else
+            {
+                box.AppendText(chunk);
+            }
+            box.ScrollToEnd();
+        }
         internal void ShowError(Exception error) { Status("操作未完成", "#F3A38F"); AddLog(error.Message); ShowPage("logs"); }
 
         private void ShowPage(string page)
@@ -598,8 +642,99 @@ namespace ProductDiagnosis
 
         private static void Require(bool condition, string error) { if (!condition) throw new InvalidOperationException(error); }
 
+        private void PreviewAndLogLimitSmokeCheck()
+        {
+            Require(Get<TextBlock>("BrandVersionText").Text == CurrentAppVersionLabel(), "侧栏版本号未与程序集版本元数据同步。");
+            string previewDir = Path.Combine(automationDataRoot, "preview-limit-tests");
+            Directory.CreateDirectory(previewDir);
+            var utf8 = new UTF8Encoding(false);
+            for (int shift = 0; shift < 3; shift++)
+            {
+                string boundaryFile = Path.Combine(previewDir, "utf8-boundary-" + shift + ".txt");
+                var prefixBytes = Enumerable.Repeat((byte)'A', MaxPreviewBytes - 2 + shift).ToArray();
+                var chineseBytes = utf8.GetBytes("中文边界安全截取验证");
+                byte[] payload = new byte[prefixBytes.Length + chineseBytes.Length + 64];
+                Buffer.BlockCopy(prefixBytes, 0, payload, 0, prefixBytes.Length);
+                Buffer.BlockCopy(chineseBytes, 0, payload, prefixBytes.Length, chineseBytes.Length);
+                for (int i = prefixBytes.Length + chineseBytes.Length; i < payload.Length; i++) payload[i] = (byte)'Z';
+                File.WriteAllBytes(boundaryFile, payload);
+                long total; bool truncated;
+                string head = ReadUtf8HeadPreview(boundaryFile, MaxPreviewBytes, out total, out truncated);
+                Require(truncated && total == payload.Length && head.IndexOf('\uFFFD') < 0,
+                    "UTF-8 中文边界头部截取出现乱码或未标记截断（偏移 " + shift + "）。");
+                Require(utf8.GetByteCount(head) <= MaxPreviewBytes, "UTF-8 截取结果超出 256 KiB 上限。");
+                Require(new FileInfo(boundaryFile).Length == payload.Length, "预览读取不应改动原文件大小。");
+            }
+
+            string summaryJson = "{\"method\":\"browser\",\"status\":\"ok\",\"fetchedAt\":\"2026-12-18T12:00:00Z\",\"dates\":[\"2026-12-01\",\"2026-12-17\"],\"input\":{\"type\":\"ASIN\",\"value\":\"B0ASIN0001\",\"country\":\"德国\",\"shop\":\"示例店铺\"}}";
+            string largeSummary = Path.Combine(previewDir, "browser-large.json");
+            string largeData = Path.Combine(previewDir, "browser-data-large.json");
+            File.WriteAllText(largeSummary, summaryJson, utf8);
+            var largeBuilder = new StringBuilder("{\"data\":{\"list\":[{\"asin\":\"B0ASIN0001\",\"local_name\":\"");
+            while (utf8.GetByteCount(largeBuilder.ToString()) < MaxPreviewBytes - 5) largeBuilder.Append("德国站中文长商品标题样本");
+            largeBuilder.Append("跨边界中文尾部内容");
+            while (utf8.GetByteCount(largeBuilder.ToString()) < MaxPreviewBytes + 40000) largeBuilder.Append("补充描述文本");
+            largeBuilder.Append("\"}]}}");
+            File.WriteAllText(largeData, largeBuilder.ToString(), utf8);
+            long originalLargeBytes = new FileInfo(largeData).Length;
+
+            string smallSummary = Path.Combine(previewDir, "browser-small.json");
+            string smallData = Path.Combine(previewDir, "browser-data-small.json");
+            File.WriteAllText(smallSummary, summaryJson, utf8);
+            File.WriteAllText(smallData, "{\"data\":{\"list\":[{\"asin\":\"B0ASIN0002\",\"local_name\":\"短记录正常完整预览\"}]}}", utf8);
+
+            OpenCollection(largeSummary, false);
+            ShowPage("results");
+            Get<RadioButton>("ResultJsonTab").IsChecked = true;
+            ShowResultTab("json");
+            string largePreviewText = Get<TextBox>("ResultJsonBox").Text;
+            Require(Get<UIElement>("ResultJsonBar").Visibility == Visibility.Visible && Get<Button>("OpenFullJsonButton").IsEnabled,
+                "原始 JSON 页缺少打开完整文件入口。");
+            Require(Get<TextBlock>("ResultJsonNotice").Text.Contains("256 KiB") && largePreviewText.Contains("预览已截断") && largePreviewText.IndexOf('\uFFFD') < 0,
+                "大 JSON 文件未按 256 KiB 安全截断或缺少提示。");
+            Require(new FileInfo(largeData).Length == originalLargeBytes, "JSON 预览不应修改原数据文件。");
+
+            OpenCollection(smallSummary, false);
+            Get<RadioButton>("ResultJsonTab").IsChecked = true;
+            ShowResultTab("json");
+            string smallPreviewText = Get<TextBox>("ResultJsonBox").Text;
+            Require(Get<TextBlock>("ResultJsonNotice").Text.Length == 0 && !smallPreviewText.Contains("预览已截断"),
+                "切换回小结果记录后仍残留截断提示。");
+            Require(ReportData.Value(ReportData.Serializer().DeserializeObject(smallPreviewText), "data", "list") != null,
+                "切换记录后小 JSON 预览未能完整解析。");
+
+            string autoLogDir = Path.Combine(automationDataRoot, ".private", "automation", "logs");
+            Directory.CreateDirectory(autoLogDir);
+            string largeLogFile = Path.Combine(autoLogDir, "large-log-check.log");
+            var logBuilder = new StringBuilder();
+            int lineIndex = 0;
+            while (utf8.GetByteCount(logBuilder.ToString()) < MaxPreviewBytes + 32768)
+                logBuilder.Append("日志行 ").Append(++lineIndex).Append(" · 中文编码边界与长日志保留校验\r\n");
+            logBuilder.Append("TAIL-END-日志末尾锚点\r\n");
+            File.WriteAllText(largeLogFile, logBuilder.ToString(), utf8);
+            long originalLogBytes = new FileInfo(largeLogFile).Length;
+            OpenAutomationLog("large-log-check");
+            string loadedLog = Get<TextBox>("LogBox").Text;
+            Require(loadedLog.Contains("仅展示末尾 256 KiB") && loadedLog.Contains("TAIL-END-日志末尾锚点") && loadedLog.IndexOf('\uFFFD') < 0,
+                "大运行日志尾部截取失败或出现乱码。");
+            Require(new FileInfo(largeLogFile).Length == originalLogBytes, "查看运行日志不应裁剪磁盘原日志文件。");
+
+            Get<TextBox>("LogBox").Clear();
+            string chunkLine = "连续追加日志压测 · 德国站配送地址与报价核查流水 " + new string('中', 240);
+            for (int i = 0; i < 620; i++) AddLog(i + ": " + chunkLine);
+            AddLog("FINAL-STREAM-MARKER-连续追加终点");
+            string streamedLog = Get<TextBox>("LogBox").Text;
+            Require(streamedLog.Length <= TrimUiLogTriggerChars && streamedLog.Contains(UiLogTrimHeader) &&
+                streamedLog.Contains("FINAL-STREAM-MARKER-连续追加终点") && streamedLog.IndexOf('\uFFFD') < 0,
+                "连续追加界面日志未按上限裁剪或丢失最新日志。");
+            Get<TextBox>("LogBox").Clear();
+        }
+
         private void SmokeCheck()
         {
+            PreviewAndLogLimitSmokeCheck();
+            if (history.Count > 0) OpenCollection(history[0].Path, true);
+            else ResetPage();
             Get<RadioButton>("NavCollect").IsChecked = true;
             Require(Get<UIElement>("CollectPage").Visibility == Visibility.Visible, "采集页面切换失败。");
             if (current != null) Require(Get<TextBox>("ValueBox").Text == ReportData.TextAt(current.Summary, "input", "value"), "查询条件回填失败。");
@@ -655,6 +790,6 @@ namespace ProductDiagnosis
             using (Stream file = File.Create(path)) encoder.Save(file);
         }
 
-        public void Dispose() { DisposeTray(); runTimer.Stop(); if (automationTimer != null) automationTimer.Stop(); if (featureTimer != null) featureTimer.Stop(); CloseWriters(); if (collector != null) collector.Dispose(); }
+        public void Dispose() { DisposeTray(); runTimer.Stop(); if (automationTimer != null) automationTimer.Stop(); if (featureTimer != null) featureTimer.Stop(); if (listingCooldownTimer != null) listingCooldownTimer.Stop(); CloseWriters(); if (collector != null) collector.Dispose(); }
     }
 }

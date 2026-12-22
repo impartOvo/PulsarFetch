@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'"><title>PulsarFetch</title><link rel="stylesheet" href="style.css"><script defer src="renderer.js"></script><script defer src="automation.js"></script><script defer src="mcp.js"></script><script defer src="workbench.js"></script><script defer src="features.js"></script><script defer src="inspection.js"></script><script defer src="listing.js"></script></head>
 <body><aside class="sidebar"><div class="brand"><span><img src="pulsar.svg" width="25" height="25" alt="">PulsarFetch</span><small>PRODUCT DATA COLLECTOR</small></div><div class="nav-label">工作空间</div><nav>
 <button data-page="automation"><span>◴</span>采集任务</button><button data-page="inspection"><span>▣</span>店铺巡检</button><button data-page="listing"><span>◇</span>上新品</button>
-<button data-page="collect"><span>＋</span>新建采集</button><button data-page="history"><span>▤</span>历史结果</button><button data-page="results" class="subnav">当前结果</button><button data-page="settings"><span>⚙</span>设置</button><button data-page="monitor"><span>◉</span>监控提醒</button><button data-page="mcp"><span>⌁</span>连接设置</button><button data-page="logs"><span>☷</span>运行日志</button></nav><footer><button id="open-results">打开结果文件夹</button><button id="open-data" class="text-button">打开数据目录</button><small>● 本地工作空间<br>v1.5.2 · 数据保存至本机</small></footer></aside>
+<button data-page="collect"><span>＋</span>新建采集</button><button data-page="history"><span>▤</span>历史结果</button><button data-page="results" class="subnav">当前结果</button><button data-page="settings"><span>⚙</span>设置</button><button data-page="monitor"><span>◉</span>监控提醒</button><button data-page="mcp"><span>⌁</span>连接设置</button><button data-page="logs"><span>☷</span>运行日志</button></nav><footer><button id="open-results">打开结果文件夹</button><button id="open-data" class="text-button">打开数据目录</button><small>● 本地工作空间<br><span id="app-version">v1.5.3</span> · 数据保存至本机</small></footer></aside>
 <main><div class="titlebar"><div>本地工作空间 <span class="slash">/</span> <span id="breadcrumb">采集任务</span></div><span>macOS</span></div><header><div><h1 id="heading">采集条件</h1><p id="subtitle">设置商品、国家、店铺与日期</p></div><div class="header-actions"><button id="reset-page" type="button" title="清空当前条件和展示结果，保留历史文件">重置页面</button><span class="status" id="status">● 就绪</span></div></header><div class="notice" id="error" role="alert" hidden></div>
 <section id="collect" class="page" hidden><div class="two-column"><article class="collect-form"><form id="query"><fieldset id="query-fields">
 <h2 class="section-title">01 / 数据通道 <button type="button" class="help-tip" aria-label="在连接设置中保存 MCP 授权，或使用专用 Chrome 登录领星。">ⓘ</button></h2><div class="form-grid"><label>采集方式<select id="source"><option value="browser">浏览器采集</option><option value="mcp">MCP 直接采集</option></select></label><label>统计币种（MCP）<input id="currency" maxlength="3" placeholder="自动（按站点）"></label></div>
@@ -25,17 +25,21 @@
 </section>
 <section id="history" class="page" hidden><article><div class="form-grid"><label>商品或关键词<input id="h-search"></label><label>国家<input id="h-country" list="countries"></label><label>店铺<input id="h-shop"></label><label>采集通道<select id="h-source"><option value="">全部通道</option><option value="browser">浏览器</option><option value="mcp">MCP</option></select></label><label>数据开始日期<input id="h-from" type="date"></label><label>数据结束日期<input id="h-to" type="date"></label></div><div class="auto-actions"><button id="h-filter" class="primary">筛选</button><button id="h-clear">清空筛选</button><label>导出格式<select id="h-format"><option value="xlsx">Excel (.xlsx)</option><option value="csv">CSV (.csv)</option></select></label></div><p id="h-notice" class="hint" aria-live="polite"></p></article><div class="split"><p id="history-count" class="muted"></p><button id="refresh-history">刷新</button></div><article><div class="table-scroll history-table"><table><thead><tr><th>保存时间</th><th>类型 / 商品</th><th>国家 / 店铺</th><th>日期范围</th><th>通道 / 币种</th><th>记录数</th><th>质量提示</th><th>操作</th></tr></thead><tbody id="history-list"></tbody></table></div></article><article><h2>日归档与跨期比较</h2><p class="hint">日归档只接受单个自然日；跨期比较要求范围、粒度、通道与币种一致。库存保留为采集时快照。</p><div class="form-grid"><label>前期采集<select id="compare-left"></select></label><label>后期采集<select id="compare-right"></select></label></div><div class="auto-actions"><button id="data-compare">比较两期</button><button id="data-daily">查看日归档</button></div><p id="data-notice" class="hint"></p><div class="table-scroll"><table><thead><tr><th>日期 / 分析</th><th>商品 / 范围</th><th>币种</th><th>指标</th><th>前期 / 日值</th><th>后期</th><th>变化</th></tr></thead><tbody id="data-list"></tbody></table></div></article></section>
 <section id="listing" class="page" hidden>
-  <article><h2>竞品 Listing 采集</h2>
+  <article><h2>竞品 Listing 采集 <button type="button" class="help-tip" aria-label="粘贴带类目节点的 Amazon Best Sellers 畅销榜链接，自动抓取榜单与详情五点、描述、A+ 摘录。">ⓘ</button></h2>
     <form id="listing-form"><fieldset id="listing-fields">
       <div class="form-grid">
         <label class="wide">Amazon Best Sellers 类目链接<input id="listing-url" type="url" required maxlength="1000"></label>
+        <label>榜单范围<select id="listing-board-limit"><option value="50">Top 50</option><option value="100" selected>Top 100</option></select></label>
         <label>详情页数量（0–100，0 仅采集榜单）<input id="listing-limit" type="number" min="0" max="100" value="30" required></label>
+        <label class="wide">配送邮编（可选）<input id="listing-postal-code" type="text" maxlength="32" autocomplete="off" placeholder="留空由后端按站点决定；继续采集锁定原任务配置，离线导入不设地址"></label>
       </div>
-      <div class="shortcuts"><button type="submit" class="primary">采集竞品</button><button id="listing-import" type="button">导入榜单</button></div>
+      <div class="help-row"><label class="auto-enabled"><input id="listing-visible-browser" type="checkbox">显示 Chrome 窗口</label><button type="button" class="help-tip" aria-label="开启后使用可见浏览器会话，遇到网站人机验证时便于手动处理。">ⓘ</button></div>
+      <div class="shortcuts"><button id="listing-submit" type="submit" class="primary">采集竞品</button><button id="listing-import" type="button">导入榜单</button></div>
     </fieldset></form>
   </article>
-  <article><h2>最近一次运行</h2><p id="listing-notice" class="hint" aria-live="polite"></p>
-    <p id="listing-summary" class="hint">暂无运行记录。</p><button id="listing-open" disabled>打开运行文件夹</button>
+  <article><p class="eyebrow">LATEST RUN</p><h2>最近一次运行</h2><p id="listing-notice" class="hint" aria-live="polite"></p>
+    <p id="listing-summary" class="hint">暂无运行记录。</p>
+    <div class="shortcuts"><button id="listing-open" type="button" disabled>打开运行文件夹</button><button id="listing-resume" type="button" class="primary" disabled>继续采集</button></div>
   </article>
 </section>
 <section id="inspection" class="page" hidden>

@@ -88,7 +88,14 @@ namespace ProductDiagnosis
                 var deadline = DateTime.UtcNow.AddSeconds(20);
                 while (!process.WaitForExit(30)) {
                     process.Refresh();
-                    Require(process.MainWindowHandle == IntPtr.Zero, "监控后台入口创建了主窗口。");
+                    // The child may exit between WaitForExit and the window query.
+                    IntPtr window;
+                    try { window = process.MainWindowHandle; }
+                    catch (InvalidOperationException) {
+                        if (!process.HasExited) throw;
+                        break;
+                    }
+                    Require(window == IntPtr.Zero, "监控后台入口创建了主窗口。");
                     if (DateTime.UtcNow > deadline) { process.Kill(); throw new TimeoutException("监控后台入口未退出。"); }
                 }
                 Require(process.ExitCode == 0, "默认关闭的监控后台检查失败。");

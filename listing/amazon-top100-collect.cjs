@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { createRequire } = require('node:module');
+const { plan, setLocation, summarize } = require('./delivery.cjs');
 
 const markets = {
   德国: ['www.amazon.de', 'de-DE'], 英国: ['www.amazon.co.uk', 'en-GB'],
@@ -22,7 +23,7 @@ function config(argv, board) {
   const flags = new Set(['authorized-online', 'keep-html', 'visible-browser']);
   const args = Object.create(null);
   const options = new Set(['marketplace', 'department', 'node', 'pages', 'pdp-limit', 'images', 'step', 'rounds',
-    'out', 'dump', 'board-input', 'pdp-fixtures', 'screening', ...flags]);
+    'out', 'dump', 'board-input', 'pdp-fixtures', 'screening', 'postal-code', ...flags]);
   for (let i = 0; i < argv.length; i++) {
     const key = argv[i].startsWith('--') && argv[i].slice(2);
     if (!options.has(key) || Object.hasOwn(args, key)) throw new Error('无法识别或重复的参数：' + argv[i]);
@@ -126,14 +127,16 @@ function readNumber(raw, locale, maxDecimals, max = Number.MAX_SAFE_INTEGER) {
 }
 
 function priceFrom(raw, locale) {
-  const value = entity(String(raw ?? '')).trim().replace(/\s*([.,])\s*/g, '$1');
-  const currency = '(?:USD|CAD|AUD|EUR|GBP|PLN|SEK|CHF|€|£|(?:US|CA|C|AU)?\\$|zł|kr)';
+  const value = entity(String(raw ?? '')).replace(/[\u200e\u200f]/g, '').trim().replace(/\s*([.,])\s*/g, '$1');
+  const currency = '(?:USD|CAD|AUD|MXN|EUR|GBP|PLN|SEK|CHF|€|£|(?:US|CA|C|AU|MX)?\\$|zł|kr)';
   const amount = '(\\d+(?:[.,\\s]\\d+)*)';
   const match = value.match(new RegExp('^(?:(' + currency + ')\\s*' + amount + '|' + amount + '\\s*(' + currency + '))$','i'));
   if (!match) return null;
   const token = match[2] ?? match[3];
-  if (/\d{4,}/.test(token) && /^\d+$/.test(token) && /\d[A-Za-z]{3}$/i.test(value)) return null;
-  const price = readNumber(token, locale, 2);
+  if (/^\d{4,}$/.test(token)) return null;
+  const grouped = token.replace(/[\u00a0\u202f]/g, ' ');
+  if (/\s/.test(grouped) && !/^\d{1,3}(?: \d{3})+(?:[.,]\d{1,2})?$/.test(grouped)) return null;
+  const price = readNumber(grouped.replace(/ /g, ''), locale, 2);
   return price === null ? null : { price, currency: match[1] ?? match[4] };
 }
 
@@ -300,17 +303,23 @@ function parsePdp(html, asin, { locale = 'de-DE', httpStatus = 200, headers, fin
   out.priceRaw = observed.length === 1 ? observed[0] : null;
   const current = priceFrom(out.priceRaw, locale);
   if (current) Object.assign(out, current);
-  if (!observed.length) {
+  if (!current && observed.length <= 1) {
     const split = byClass(regular, 'a-price');
     if (split.length === 1) {
-      const whole = plain(byClass(split[0], 'a-price-whole')[0]).replace(/[.,]$/, '');
+      const whole = plain(byClass(split[0], 'a-price-whole')[0]).replace(/[.,]$/, '').trim();
       const fraction = plain(byClass(split[0], 'a-price-fraction')[0]);
       const currency = plain(byClass(split[0], 'a-price-symbol')[0]);
       if (whole && currency && /^\d{2}$/.test(fraction)) {
         const decimal = new Intl.NumberFormat(locale).formatToParts(1.2).find(part => part.type === 'decimal').value;
-        out.priceRaw = currency + whole + decimal + fraction;
-        const parsed = priceFrom(out.priceRaw, locale);
-        if (parsed) Object.assign(out, parsed);
+        const splitRaw = currency + whole + decimal + fraction;
+        const parsed = priceFrom(splitRaw, locale);
+        const compact = s => s.replace(/[.,\s\u200e\u200f]/g, '').toUpperCase();
+        const consistent = !out.priceRaw || [splitRaw, whole + fraction + currency]
+          .some(s => compact(s) === compact(out.priceRaw));
+        if (parsed && consistent) {
+          out.priceRaw ??= splitRaw;
+          Object.assign(out, parsed);
+        }
       }
     }
   }
@@ -694,7 +703,7 @@ async function collect(argv, { log = console.log, onStart = () => {}, resume, la
       '离线：node amazon-top100-collect.cjs --board-input <board.json> [--pdp-fixtures <目录>] [--screening <筛选记录.json>]',
       '单页离线：node amazon-top100-collect.cjs --pdp-fixtures <目录> --dump <ASIN>',
       '在线：确认平台授权后，使用 --authorized-online --marketplace <站点> --department <类目路径> --node <类目节点>',
-      '可选：--pages <1 或 1,2> --pdp-limit <0-100> --images <0-10> --visible-browser --keep-html --out <目录>',
+      '可选：--postal-code <德国五位邮编> --pages <1 或 1,2> --pdp-limit <0-100> --images <0-10> --visible-browser --keep-html --out <目录>',
       '返回码：0 完成，1 参数或运行失败，2 数据不完整，3 页面要求中止'
     ].join('\n'));
     return { exitCode: 0 };
@@ -708,6 +717,9 @@ async function collect(argv, { log = console.log, onStart = () => {}, resume, la
   const needsNetwork = (cfg.args.dump ? !offline : !imported || cfg.pdpLimit > 0 && !offline) || cfg.imageCount > 0;
   if (offline && (!cfg.args.dump && !imported || cfg.imageCount > 0)) throw new Error('离线详情页模式需导入榜单，图片下载设为 0');
   if (needsNetwork && !cfg.args['authorized-online']) throw new Error('联网采集需要 --authorized-online');
+  const locked = resume?.run.delivery?.postalCode;
+  cfg.delivery = plan(cfg.marketplace, resume ? locked ?? undefined : cfg.args['postal-code'],
+    offline || Boolean(cfg.args['board-input']), Boolean(resume && !locked));
   const review = cfg.args.screening ? readJson(cfg.args.screening) : [];
   screen([], review);
   const startedAt = new Date().toISOString();
@@ -721,6 +733,11 @@ async function collect(argv, { log = console.log, onStart = () => {}, resume, la
       browser = await launch(cfg);
       cfg.context = await browser.newContext({ locale: cfg.locale, viewport: { width: 1500, height: 900 } });
       cfg.boardPage = await cfg.context.newPage();
+      if (!cfg.args.dump) {
+        const state = await setLocation(cfg.boardPage, cfg, responseState, waitForManualVerification);
+        if (state?.status === 'blocked') cfg.deliveryBlock = state;
+        log('配送地区校验：' + cfg.delivery.status);
+      }
     }
     return await collectRun(cfg, { imported, offline, review, startedAt, resume, log });
   } finally {
@@ -748,7 +765,7 @@ async function collectRun(cfg, { imported, offline, review, startedAt, resume, l
     return { folder: cfg.outDir, exitCode: item.status === 'blocked' ? 3 : item.status === 'ok' ? 0 : 2 };
   }
 
-  const board = imported ?? await crawlBoard(cfg);
+  const board = imported ?? (cfg.deliveryBlock ? { cards: [], pages: [] } : await crawlBoard(cfg));
   const boardReadyAt = Date.now();
   if (board.rawCards != null && !Array.isArray(board.rawCards)) throw new Error('榜单 rawCards 必须为数组');
   const result = analyzeBoard(board.rawCards ?? board.cards, ranksForPages(cfg.pages));
@@ -777,10 +794,11 @@ async function collectRun(cfg, { imported, offline, review, startedAt, resume, l
     'currency', 'thumb', 'seller', 'relevance', 'decision', 'evidence'
   ]));
 
-  let blocked = pages.some(page => page.status === 'blocked');
+  let blocked = Boolean(cfg.deliveryBlock) || pages.some(page => page.status === 'blocked');
   const targets = [...included, ...pending].slice(0, cfg.pdpLimit).map(card => card.asin);
   const completed = new Map();
   const saveItem = item => {
+    if (cfg.delivery.status === 'verified') item.verifiedPostalCode = cfg.delivery.postalCode;
     save(path.join('pdp', item.asin + '.json'), item);
     log('详情页 ' + item.asin + ' ' + item.status);
   };
@@ -842,7 +860,7 @@ async function collectRun(cfg, { imported, offline, review, startedAt, resume, l
     stats.ok !== targets.length || Boolean(images?.failed);
   const status = blocked ? 'blocked' : partial ? 'partial' : 'complete';
   const finishedAt = new Date().toISOString();
-  const interruptions = [...pages, ...fetched].filter(item => item.status === 'blocked');
+  const interruptions = [cfg.deliveryBlock, ...pages, ...fetched].filter(item => item?.status === 'blocked');
   const rateLimits = interruptions.filter(item => item.blockKind === 'rate-limit');
   const dateForRetry = value => {
     const header = String(value ?? '').trim();
@@ -853,6 +871,7 @@ async function collectRun(cfg, { imported, offline, review, startedAt, resume, l
   };
   const retryAt = rateLimits.length ? new Date(Math.max(...rateLimits.map(item => dateForRetry(item.retryAfter)))).toISOString() : null;
   const run = { startedAt, finishedAt, status, marketplace: cfg.marketplace, department: cfg.department, node: cfg.node,
+    ...summarize(cfg.marketplace, cfg.delivery, pdp),
     requestedPages: cfg.pages, pdpLimit: cfg.pdpLimit, visibleBrowser: cfg.visible,
     canResume: !offline && (blocked || stats.ok < targets.length || (!imported && !coverage.complete)),
     resumedFrom: resume?.run.id, blockKind: rateLimits.length ? 'rate-limit' : interruptions.find(item => item.blockKind)?.blockKind,
@@ -862,6 +881,8 @@ async function collectRun(cfg, { imported, offline, review, startedAt, resume, l
   save('run.json', run);
   const summary = [
     '状态：' + status, '站点及类目：' + cfg.marketplace + ' / ' + cfg.node,
+    '配送地区：' + run.delivery.status + '，已确认当地价：' + run.priceSummary.local + '/' + run.priceSummary.attempted,
+    ...run.warnings,
     '榜单：' + coverage.uniqueAsins + ' 个唯一 ASIN，覆盖 ' + coverage.observedRanks + '/' + coverage.expectedRanks + ' 个名次',
     '详情：' + stats.ok + '/' + stats.requested + ' 解析成功',
     '商品要点：' + stats.withBullets + '/' + stats.attempted + ' 个商品，共 ' + stats.bulletCount + ' 条',

@@ -40,7 +40,7 @@
             <Border x:Name="BrandVersionPill" HorizontalAlignment="Right" VerticalAlignment="Center"
                     Background="{DynamicResource InsetBg}" BorderBrush="{DynamicResource BorderSubtle}"
                     BorderThickness="1" CornerRadius="5" Padding="6,2">
-              <TextBlock Text="v1.5.3" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
+              <TextBlock x:Name="BrandVersionText" Text="v1.5.3" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
             </Border>
           </Grid>
 
