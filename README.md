@@ -62,8 +62,8 @@ PulsarFetch 将商品查询变成可重复运行的采集任务：选定商品�
 | 平台 | v1.5.4 安装包 | 启动方式 |
 | :--- | :--- | :--- |
 | Windows x64 | [下载 ZIP](https://github.com/impartOvo/PulsarFetch/releases/download/v1.5.4/PulsarFetch-1.5.4-windows-x64.zip) | 完整解压后运行 `PulsarFetch.exe` |
-| macOS · Apple 芯片 | [查看 ARM64 发布资产](https://github.com/impartOvo/PulsarFetch/releases/tag/v1.5.4) | 将 `PulsarFetch.app` 放到固定位置后打开 |
-| macOS · Intel | [查看 Intel 发布资产](https://github.com/impartOvo/PulsarFetch/releases/tag/v1.5.4) | 将 `PulsarFetch.app` 放到固定位置后打开 |
+| macOS · Apple 芯片 | v1.5.4 暂未提供，使用 [v1.5.3](https://github.com/impartOvo/PulsarFetch/releases/tag/v1.5.3) | 将 `PulsarFetch.app` 放到固定位置后打开 |
+| macOS · Intel | v1.5.4 暂未提供，使用 [v1.5.3](https://github.com/impartOvo/PulsarFetch/releases/tag/v1.5.3) | 将 `PulsarFetch.app` 放到固定位置后打开 |
 
 [v1.5.4 发布页与 SHA256 校验文件](https://github.com/impartOvo/PulsarFetch/releases/tag/v1.5.4) · [更新记录](docs/release-notes.md)
 
@@ -265,7 +265,7 @@ npm run mac:pack -- --arm64 --dir
 
 </details>
 
-公共逻辑包含自动化回归测试；发布工作流分别构建 Windows x64、Mac ARM64 和 Mac x64，并验证原生界面及解压后的应用，通过后上传安装包与 SHA256 校验文件。若 macOS 构建未通过，本次仅提供 Windows 包。云端测试使用合成数据，Mac 真实账号采集、系统定时和通知权限仍需实机验证。
+公共逻辑包含 90 项自动化回归测试；发布工作流分别构建 Windows x64、Mac ARM64 和 Mac x64，并验证原生界面及解压后的应用，通过后上传安装包与 SHA256 校验文件。若 macOS 构建未通过，本次仅提供 Windows 包。云端测试使用合成数据，Mac 真实账号采集、系统定时和通知权限仍需实机验证。
 
 ## 文档与支持
 
