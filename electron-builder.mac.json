@@ -16,7 +16,6 @@
     "mcp/**",
     "collector.cjs",
     "browser.js",
-    "crawler.js",
     "shared.js",
     "countries.json",
     "examples/*.json",

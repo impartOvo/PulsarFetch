@@ -5,7 +5,6 @@
   "main": "mac/main.cjs",
   "scripts": {
     "browser": "node browser.js",
-    "crawler": "node crawler.js",
     "test": "node --test tests/*.test.cjs",
     "mac:runtime": "install-electron",
     "mac:dev": "install-electron && electron .",

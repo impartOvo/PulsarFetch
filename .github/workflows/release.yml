@@ -13,11 +13,9 @@ jobs:
   windows:
     needs: version
     uses: ./.github/workflows/build-windows.yml
-  mac:
-    needs: version
-    uses: ./.github/workflows/build-macos.yml
+  # macOS desktop builds are temporarily paused; build-macos.yml remains available via workflow_dispatch.
   publish:
-    needs: [windows, mac]
+    needs: [windows]
     if: ${{ always() && needs.windows.result == 'success' && !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
@@ -29,24 +27,12 @@ jobs:
           pattern: 'windows-package'
           path: release-assets
           merge-multiple: true
-      - uses: actions/download-artifact@v4
-        if: needs.mac.result == 'success'
-        with:
-          pattern: 'mac-*-package'
-          path: release-assets
-          merge-multiple: true
       - name: Publish verified packages
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          MAC_RESULT: ${{ needs.mac.result }}
         run: |
           VERSION=$(node scripts/release-version.cjs)
           cd release-assets
           sha256sum --check SHA256SUMS-windows.txt
           TITLE="PulsarFetch v$VERSION · Windows"
-          if [ "$MAC_RESULT" = "success" ]; then
-            sha256sum --check SHA256SUMS-mac-arm64.txt
-            sha256sum --check SHA256SUMS-mac-x64.txt
-            TITLE="PulsarFetch v$VERSION · Windows & macOS"
-          fi
           gh release create "v$VERSION" *.zip SHA256SUMS-*.txt --verify-tag --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file "$GITHUB_WORKSPACE/docs/release-notes.md"

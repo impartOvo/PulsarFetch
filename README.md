@@ -4,7 +4,7 @@
 
 ### 商品数据，按计划到达。
 
-领星 ERP 商品数据采集工具 · Windows / macOS · 浏览器 / MCP
+领星 ERP 商品数据采集工具 · Windows（主力维护） · macOS（暂停维护） · 浏览器 / MCP
 
 [![Release](https://img.shields.io/github/v/release/impartOvo/PulsarFetch?style=flat-square&color=63d8e6&label=release)](https://github.com/impartOvo/PulsarFetch/releases/latest)
 [![Windows CI](https://img.shields.io/github/actions/workflow/status/impartOvo/PulsarFetch/build-windows.yml?branch=main&style=flat-square&label=Windows%20CI)](https://github.com/impartOvo/PulsarFetch/actions/workflows/build-windows.yml)
@@ -59,11 +59,12 @@ PulsarFetch 将商品查询变成可重复运行的采集任务：选定商品�
 
 ## 下载安装
 
-| 平台 | v1.5.4 安装包 | 启动方式 |
+> **macOS 维护状态说明**：自 v1.5.4 起，macOS 客户端暂时停止维护与新版本构建，当前开发与发布聚焦于 Windows 原生版。macOS 用户仍可下载最后可用版本 [v1.5.3](https://github.com/impartOvo/PulsarFetch/releases/tag/v1.5.3)，仓库中的 `mac/` 源码保留归档以供后续恢复或自行构建。
+
+| 平台 | 最新安装包 | 状态与启动方式 |
 | :--- | :--- | :--- |
-| Windows x64 | [下载 ZIP](https://github.com/impartOvo/PulsarFetch/releases/download/v1.5.4/PulsarFetch-1.5.4-windows-x64.zip) | 完整解压后运行 `PulsarFetch.exe` |
-| macOS · Apple 芯片 | v1.5.4 暂未提供，使用 [v1.5.3](https://github.com/impartOvo/PulsarFetch/releases/tag/v1.5.3) | 将 `PulsarFetch.app` 放到固定位置后打开 |
-| macOS · Intel | v1.5.4 暂未提供，使用 [v1.5.3](https://github.com/impartOvo/PulsarFetch/releases/tag/v1.5.3) | 将 `PulsarFetch.app` 放到固定位置后打开 |
+| Windows x64 | [下载 v1.5.4 ZIP](https://github.com/impartOvo/PulsarFetch/releases/download/v1.5.4/PulsarFetch-1.5.4-windows-x64.zip) | 主力维护 · 完整解压后运行 `PulsarFetch.exe` |
+| macOS · Apple 芯片 / Intel | 暂停维护（最后版本 [v1.5.3](https://github.com/impartOvo/PulsarFetch/releases/tag/v1.5.3)） | 暂不发布新版本 · 详见 [Mac 说明](docs/mac-release-notes.md) |
 
 [v1.5.4 发布页与 SHA256 校验文件](https://github.com/impartOvo/PulsarFetch/releases/tag/v1.5.4) · [更新记录](docs/release-notes.md)
 
@@ -254,7 +255,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File desktop/package-windows.
 </details>
 
 <details>
-<summary>macOS 开发与打包</summary>
+<summary>macOS 开发与打包（当前暂停维护，源码保留归档）</summary>
+
+macOS 客户端当前暂停维护与自动发布，仅保留源码与手动构建脚本供参考或后续恢复：
 
 ```sh
 bash mac/make-icon.sh
@@ -265,7 +268,7 @@ npm run mac:pack -- --arm64 --dir
 
 </details>
 
-公共逻辑包含 90 项自动化回归测试；发布工作流分别构建 Windows x64、Mac ARM64 和 Mac x64，并验证原生界面及解压后的应用，通过后上传安装包与 SHA256 校验文件。若 macOS 构建未通过，本次仅提供 Windows 包。云端测试使用合成数据，Mac 真实账号采集、系统定时和通知权限仍需实机验证。
+公共逻辑包含自动化回归测试；发布工作流当前自动构建并验证 Windows x64 原生界面及解压包，通过后上传安装包与 SHA256 校验文件。macOS 构建工作流保留为手动触发（`workflow_dispatch`），暂不随标签自动发布。
 
 ## 文档与支持
 

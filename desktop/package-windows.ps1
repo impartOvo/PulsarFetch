@@ -6,7 +6,7 @@ $dist = Join-Path $appRoot 'dist'
 $stage = Join-Path $dist ('stage-' + [guid]::NewGuid().ToString('N'))
 $packageRoot = Join-Path $stage 'PulsarFetch'
 New-Item -ItemType Directory -Path $packageRoot -Force | Out-Null
-$files = @('PulsarFetch.exe','PulsarFetch.exe.config','PulsarFetch.cmd','运行对比.cmd','collector.cjs','browser.js','crawler.js','shared.js','workspace.cjs','countries.json','package.json','package-lock.json','LICENSE','README.md','THIRD_PARTY_NOTICES.md')
+$files = @('PulsarFetch.exe','PulsarFetch.exe.config','PulsarFetch.cmd','collector.cjs','browser.js','shared.js','workspace.cjs','countries.json','package.json','package-lock.json','LICENSE','README.md','THIRD_PARTY_NOTICES.md')
 foreach ($file in $files) { Copy-Item -LiteralPath (Join-Path $appRoot $file) -Destination $packageRoot }
 foreach ($directory in @('examples','docs','automation','mcp','monitoring','data','inspection','listing')) { Copy-Item -LiteralPath (Join-Path $appRoot $directory) -Destination $packageRoot -Recurse }
 New-Item -ItemType Directory -Path (Join-Path $packageRoot 'runtime'),(Join-Path $packageRoot 'node_modules') | Out-Null

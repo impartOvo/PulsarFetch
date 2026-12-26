@@ -1,6 +1,8 @@
-PulsarFetch v1.5.4 macOS 版，支持 macOS 13 Ventura 或以上。
+> **维护状态声明**：macOS 客户端自 **v1.5.4 起暂时停止维护与发布**，项目当前聚焦于 Windows 原生客户端。下方为最后一个已发布的 macOS 版本（**v1.5.3**）的使用与安装说明；仓库内 `mac/` 源码与手动构建工作流保持归档，后续如有恢复计划将另行说明。
 
-- Apple 芯片（M 系列）下载 `PulsarFetch-1.5.4-mac-arm64.zip`；Intel Mac 下载 `PulsarFetch-1.5.4-mac-x64.zip`。
+PulsarFetch v1.5.3 macOS 版，支持 macOS 13 Ventura 或以上。
+
+- Apple 芯片（M 系列）下载 `PulsarFetch-1.5.3-mac-arm64.zip`；Intel Mac 下载 `PulsarFetch-1.5.3-mac-x64.zip`。
 - 解压后把 `PulsarFetch.app` 拖入「应用程序」，双击启动。
 - 内置运行时，无需自行安装 Node、Python 或 .NET；需要安装 Google Chrome。
 - 深色背景、蓝色强调色、侧栏导航、采集条件、结果卡片、关联 MSKU、历史与日志。

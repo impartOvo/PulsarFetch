@@ -63,18 +63,17 @@ try {
 
 $uiRoot = Join-Path $PSScriptRoot 'ui'
 $shellPath = Join-Path $uiRoot 'Shell.xaml'
-if (Test-Path -LiteralPath $shellPath) {
-    $shellXaml = [System.IO.File]::ReadAllText($shellPath, [System.Text.UTF8Encoding]::new($false))
-    $viewsDir = Join-Path $uiRoot 'Views'
-    $composed = [regex]::Replace($shellXaml, '<!--\s*@VIEW:([A-Za-z0-9_]+)\s*-->', {
-        param($match)
-        $viewName = $match.Groups[1].Value
-        $viewPath = Join-Path $viewsDir ($viewName + '.xaml')
-        if (-not (Test-Path -LiteralPath $viewPath)) { throw ('缺少视图文件：' + $viewPath) }
-        return [System.IO.File]::ReadAllText($viewPath, [System.Text.UTF8Encoding]::new($false)).TrimEnd()
-    })
-    [System.IO.File]::WriteAllText((Join-Path $appRoot 'launcher.xaml'), $composed, [System.Text.UTF8Encoding]::new($false))
-}
+if (-not (Test-Path -LiteralPath $shellPath)) { throw ('缺少界面壳文件：' + $shellPath) }
+$shellXaml = [System.IO.File]::ReadAllText($shellPath, [System.Text.UTF8Encoding]::new($false))
+$viewsDir = Join-Path $uiRoot 'Views'
+$composed = [regex]::Replace($shellXaml, '<!--\s*@VIEW:([A-Za-z0-9_]+)\s*-->', {
+    param($match)
+    $viewName = $match.Groups[1].Value
+    $viewPath = Join-Path $viewsDir ($viewName + '.xaml')
+    if (-not (Test-Path -LiteralPath $viewPath)) { throw ('缺少视图文件：' + $viewPath) }
+    return [System.IO.File]::ReadAllText($viewPath, [System.Text.UTF8Encoding]::new($false)).TrimEnd()
+})
+[System.IO.File]::WriteAllText((Join-Path $appRoot 'launcher.xaml'), $composed, [System.Text.UTF8Encoding]::new($false))
 
 $obsidianTheme = Join-Path $uiRoot 'Themes\Obsidian.xaml'
 $warmTheme = Join-Path $uiRoot 'Themes\WarmAtelier.xaml'
